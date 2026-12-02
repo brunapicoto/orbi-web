@@ -243,6 +243,27 @@ function CreatePlanScreen({ t, nav, state, setState }) {
   const [note, setNote] = useWS('');
   const [posted, setPosted] = useWS(null);
   const [copied, setCopied] = useWS(false);
+  const [junoWhy, setJunoWhy] = useWS('');
+  const [junoRound, setJunoRound] = useWS(0);
+  const [junoOpen, setJunoOpen] = useWS(false);
+  // "let juno plan it": what you're into (quiz) + what's popular in your orbit → one filled-in plan
+  const junoPlan = () => {
+    const prefs = state.prefs || { interests: [], times: [], hoods: [] };
+    const kinds = prefs.interests.length ? prefs.interests : ['dinner', 'drinks', 'run'];
+    const places = ORBI_PLACES.filter(p => !p.activity && kinds.includes(p.kind));
+    const trending = [...state.reservations].filter(r => kinds.includes(r.kind) && !r.full).sort((a, b) => (b.interested || 0) - (a.interested || 0));
+    const pool = [
+      ...places.map(p => ({ kind: p.kind, place: p.name, hood: p.hood, price: p.price, why: `you're into ${ORBI_KIND(p.kind).label}, and it's ${(p.ratings.reduce((s, x) => s + x, 0) / p.ratings.length * 2).toFixed(1)}/10 in your network.` })),
+      ...trending.map(r => ({ kind: r.kind, place: r.restaurant, hood: r.neighborhood, price: r.price || '$$', why: `${r.interested} people in your orbit are into it this week.` })),
+    ];
+    const pick = pool.length ? pool[junoRound % pool.length] : { kind: 'dinner', place: 'Via Carota', hood: 'West Village', price: '$$', why: 'a classic, loved in your network.' };
+    const weekend = prefs.times.some(x => x.startsWith('weekend'));
+    const days = (prefs.times.includes('weekend days') || prefs.times.includes('weekday mornings'));
+    setKind(pick.kind); setPlace(pick.place); setHood(prefs.hoods[0] && !pick.hood ? prefs.hoods[0] : pick.hood);
+    setPrice(pick.price || ''); setDay(weekend ? 'Saturday' : 'Thursday'); setTime(days ? '11:00am' : '8:00pm');
+    setNote('Juno picked this from what we’re into. Come say hi.'); setSource('');
+    setJunoWhy(pick.why); setJunoRound(n => n + 1);
+  };
 
   const fromLink = () => {
     // Prototype: any TikTok / Reel link fills in the place, price and a day.
@@ -303,6 +324,17 @@ function CreatePlanScreen({ t, nav, state, setState }) {
         <div style={{ fontFamily: ORBI_TYPE.display, fontStyle: 'italic', fontSize: 38, lineHeight: 1, letterSpacing: -0.6 }}>what’s the plan?</div>
         <div style={{ fontSize: 13, color: t.inkSoft, marginTop: 6 }}>any plan, three or more people.</div>
 
+        {/* Juno's pick, after you tapped the floating juno */}
+        {junoWhy ? (
+          <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 10, background: t.terracotta, color: ORBI_ON, borderRadius: 14, padding: '10px 12px' }}>
+            <JunoAvatar t={{ ...t, terracotta: '#0E0C0D' }} size={32} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>juno picked: {place.toLowerCase()}</div>
+              <div style={{ fontSize: 11.5, marginTop: 2, lineHeight: 1.35 }}>{junoWhy}</div>
+            </div>
+            <button onClick={junoPlan} style={{ background: 'none', border: 'none', color: ORBI_ON, fontSize: 12, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>another</button>
+          </div>
+        ) : null}
         {/* From a link */}
         <div style={{ marginTop: 18, background: t.vellum, borderRadius: 16, padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: ORBI_TYPE.mono, fontSize: 11, color: t.ember }}><IcLink size={14} stroke={1.8} /> saw it on tiktok? make it a plan.</div>
@@ -356,6 +388,28 @@ function CreatePlanScreen({ t, nav, state, setState }) {
           <div style={{ fontSize: 12.5, color: t.inkSoft, lineHeight: 1.5 }}>your mutuals rsvp blind. they see “someone with 14 mutuals is hosting”. nobody sees who else is in, not even you.</div>
         </div>
       </div>
+      {/* Juno, floating in the corner (like an assistant bubble in a chat app) */}
+      <button onClick={() => setJunoOpen(true)} aria-label="ask juno to plan it" style={{ position: 'absolute', right: 18, bottom: 112, zIndex: 20, width: 56, height: 56, borderRadius: '50%', border: 'none', padding: 0, cursor: 'pointer', background: t.terracotta, boxShadow: `0 0 0 5px ${t.terracotta}40, 0 10px 24px -8px rgba(0,0,0,0.7)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <JunoAvatar t={t} size={52} />
+      </button>
+      {junoOpen ? (
+        <div onClick={() => setJunoOpen(false)} style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(14,12,13,0.55)', display: 'flex', alignItems: 'flex-end' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', background: '#0E0C0D', borderRadius: '26px 26px 0 0', padding: '12px 20px 34px', color: '#F4F1F1', animation: 'orbi-fadein 0.25s' }}>
+            <div style={{ width: 36, height: 4, borderRadius: 4, background: 'rgba(244,241,241,0.2)', margin: '0 auto' }} />
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 16 }}>
+              <JunoAvatar t={t} size={48} />
+              <div style={{ background: '#7A1428', borderRadius: '18px 18px 18px 4px', padding: '11px 15px', fontFamily: ORBI_TYPE.display, fontStyle: 'italic', fontSize: 21, lineHeight: 1.1 }}>want me to plan it?</div>
+            </div>
+            <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#C9B8BC', marginTop: 14 }}>i’ll use what you’re into, your lists and what’s popular in your orbit right now, and fill in the plan. you check it, then post.</div>
+            <button onClick={() => { junoPlan(); setJunoOpen(false); }} style={{ width: '100%', marginTop: 18, padding: 15, borderRadius: 999, border: 'none', background: t.terracotta, color: ORBI_ON, fontFamily: ORBI_TYPE.sans, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>plan it for me</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, fontSize: 12.5 }}>
+              <button onClick={() => { setJunoOpen(false); nav('juno'); }} style={{ background: 'none', border: 'none', color: '#C9B8BC', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}>pick the vibe myself</button>
+              <button onClick={() => setJunoOpen(false)} style={{ background: 'none', border: 'none', color: '#C9B8BC', cursor: 'pointer', padding: 0 }}>not now</button>
+            </div>
+            <div style={{ fontFamily: ORBI_TYPE.mono, fontSize: 10, color: '#9C7C84', textAlign: 'center', marginTop: 14 }}>juno suggests experiences, never people.</div>
+          </div>
+        </div>
+      ) : null}
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '18px 20px 34px', background: `linear-gradient(180deg, ${t.bg}00, ${t.bg} 35%)` }}>
         <button onClick={post} disabled={!valid} style={{ width: '100%', padding: 17, borderRadius: 999, border: 'none', background: valid ? t.ink : t.surface, color: valid ? t.paper : t.inkMuted, fontFamily: ORBI_TYPE.sans, fontSize: 15.5, fontWeight: 600, cursor: valid ? 'pointer' : 'default' }}>
           {valid ? `post · needs ${minN} to happen` : 'add a place to post'}

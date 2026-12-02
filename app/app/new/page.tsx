@@ -6,8 +6,9 @@ import { requireMe } from "@/lib/app/session";
 export const dynamic = "force-dynamic";
 
 export default async function NewPlan({ searchParams }: { searchParams: Promise<{ kind?: string; again?: string; place?: string; hood?: string }> }) {
-  await requireMe("/app/new");
+  const { store } = await requireMe("/app/new");
   const { kind, again, place, hood } = await searchParams;
+  const prefs = await store.prefs();
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
@@ -30,7 +31,12 @@ export default async function NewPlan({ searchParams }: { searchParams: Promise<
           <button type="submit" className="shrink-0 rounded-xl bg-lavender px-3.5 text-[13px] font-semibold text-ink">fill in</button>
         </div>
       </form>
-      <NewPlanScreen initialKind={kind && KIND_IDS.includes(kind) ? kind : ""} initialPlace={(place ?? "").slice(0, 80)} initialNeighborhood={(hood ?? "").slice(0, 40)} />
+      <NewPlanScreen
+        initialKind={kind && KIND_IDS.includes(kind) ? kind : ""}
+        initialPlace={(place ?? "").slice(0, 80)}
+        initialNeighborhood={(hood ?? "").slice(0, 40)}
+        hasPrefs={Boolean(prefs && (prefs.kinds.length || prefs.times.length || prefs.areas.length))}
+      />
     </div>
   );
 }

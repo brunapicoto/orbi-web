@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { geocode, parseFrames, platformOf, readLink, suggestPlan, type LinkSource, type PlanDraft } from "@/lib/app/fromLink";
 import { askJuno, extractPlaces, placesFromLink, type JunoAsk, type JunoPick } from "@/lib/app/juno";
 import type { NewPlace } from "@/lib/app/types";
-import { KIND_IDS, TOPIC_IDS } from "@/lib/app/kinds";
+import { KIND_IDS, TOPIC_IDS, kindLabel as kindLabelOf } from "@/lib/app/kinds";
 import { friendly, getStore } from "@/lib/app/store";
 import { supabaseConfigured, supabaseServer } from "@/lib/supabase/server";
 
@@ -616,6 +616,37 @@ export async function addPlace(_prev: FormState, fd: FormData): Promise<FormStat
 export type JunoState = { error?: string; pick?: JunoPick };
 
 /** ask juno for a plan: small, medium or big, budget, neighborhood and mood. uses your lists and what's popular. */
+/**
+ * "let juno plan it": no questions. Juno reads what you're into (kinds, times, areas, group size),
+ * your lists and what's popular in your network, and comes back with one plan to post.
+ */
+export async function planFromPrefs(): Promise<JunoState> {
+  const store = await getStore();
+  if (!(await store.me())) return { error: "sign in first." };
+  const prefs = await store.prefs();
+  const kinds = (prefs?.kinds ?? []).slice(0, 4).map((k) => kindLabelOf(k));
+  const times = prefs?.times ?? [];
+  const areas = prefs?.areas ?? [];
+  const ask: JunoAsk = {
+    size: prefs?.groupSize ?? "small",
+    budget: "$$",
+    // nights unless you only said weekend mornings or afternoons
+    when: times.length && times.every((t) => t === "weekend-morning" || t === "weekend-afternoon") ? "day" : "night",
+    neighborhood: areas[0] && areas[0] !== "outside" ? areas[0] : "",
+    vibe: kinds.join(", ").slice(0, 40),
+    extra: [
+      kinds.length ? `i'm into: ${kinds.join(", ")}` : "",
+      times.length ? `i'm usually free: ${times.join(", ").replace(/-/g, " ")}` : "",
+      areas.length ? `i like to go to: ${areas.join(", ")}` : "",
+      "prefer something popular in my network right now, or from my lists",
+    ].filter(Boolean).join(". ").slice(0, 200),
+  };
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const [lists, popular] = await Promise.all([store.lists(), store.popular(day(new Date(Date.now() - 60 * 86400_000)), day(new Date()), "place")]);
+  const pick = await askJuno(ask, lists.flatMap((l) => l.places), popular);
+  return { pick };
+}
+
 export async function planWithJuno(_prev: JunoState, fd: FormData): Promise<JunoState> {
   const store = await getStore();
   if (!(await store.me())) return { error: "sign in first." };
