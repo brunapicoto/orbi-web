@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { KindIcon } from "@/components/app/KindIcon";
-import { RatingLine, Star } from "@/components/app/Rating";
+import { AppHeader } from "@/components/app/AppHeader";
+import { RatingLine } from "@/components/app/Rating";
+import { StarboardIcon } from "@/components/app/TabBar";
 import { KINDS, TIME_ZONE, formatWhen, kindLabel, planLabel } from "@/lib/app/kinds";
 import { requireMe } from "@/lib/app/session";
 import type { ExperienceSummary } from "@/lib/app/types";
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 type Search = { kind?: string; place?: string; q?: string; with?: string; occ?: string; hood?: string; browse?: string; view?: string; from?: string; to?: string; by?: string };
 
 export default async function Memories({ searchParams }: { searchParams: Promise<Search> }) {
-  const { store } = await requireMe("/app/memories");
+  const { store, me } = await requireMe("/app/memories");
   const sp = await searchParams;
   if (sp.view === "popular") return <Popular store={store} sp={sp} />;
   const { kind, place, q } = sp;
@@ -91,8 +93,9 @@ export default async function Memories({ searchParams }: { searchParams: Promise
   return (
     <div className="flex flex-col gap-10">
       <header className="flex flex-col gap-3">
+        <div className="mb-2"><AppHeader neighborhood={me.neighborhood} photoUrl={me.photoUrl} initial={me.firstName.slice(0, 1).toLowerCase()} /></div>
         <p className="mono text-[11px] uppercase tracking-widest text-muted-2">the wall · what actually happened</p>
-        <h1 className="display text-[3.2rem]">memories from the city.</h1>
+        <h1 className="display text-[2.8rem] leading-[0.98]">memories from the city.</h1>
         <p className="text-[16px] text-muted">
           {added.length + items.filter((i) => i.source === "plan").length} plans that actually happened. no likes, no comments. people who were there rate the experience, anonymously. never the people.
         </p>
@@ -102,6 +105,9 @@ export default async function Memories({ searchParams }: { searchParams: Promise
           </Link>
           <Link href="/app/memories?view=popular" className="mono inline-flex min-h-12 items-center rounded-full bg-bone px-5 text-ink hover:bg-lavender">
             popular this week →
+          </Link>
+          <Link href="/app/starboard" className="mono inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 text-bone hover:bg-lavender hover:text-ink">
+            <StarboardIcon className="h-4 w-4" /> your starboard
           </Link>
         </div>
       </header>
@@ -245,11 +251,8 @@ function Discovery({ title, kind, summary, scope }: { title: string; kind: strin
       <h2 className="display text-[2.5rem] leading-[0.95]">{title}</h2>
       {scored ? (
         <p className="flex items-end gap-3">
-          <span className="display text-[4.5rem] leading-[0.8] text-lavender">{summary.average!.toFixed(1)}</span>
-          <span className="mono flex items-center gap-1 pb-1 text-muted">
-            <Star filled className="h-4 w-4 text-lavender" />
-            /5
-          </span>
+          <span className="display text-[4.5rem] leading-[0.8] text-lavender">{(summary.average! * 2).toFixed(1)}</span>
+          <span className="mono flex items-center gap-1 pb-1 text-muted">/10</span>
         </p>
       ) : null}
       <p className="mono text-muted-2">

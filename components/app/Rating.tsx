@@ -1,10 +1,9 @@
-/** "★ 4.8/5 · 12 ratings". Shown only when there is a score (3 or more people rated). */
+/** "9.6/10 · 12 rankings" (stored 1–5, shown out of 10 like the starboard). Only when 3+ people ranked it. */
 export function RatingLine({ rating, ratings, className = "" }: { rating: number | null; ratings: number | null; className?: string }) {
   if (rating == null || !ratings) return null;
   return (
-    <span className={`mono inline-flex items-center gap-1.5 text-lavender ${className}`} aria-label={`rated ${rating.toFixed(1)} out of 5 from ${ratings} ratings`}>
-      <Star filled className="h-3.5 w-3.5" />
-      <span className="text-bone">{rating.toFixed(1)}</span>/5 · {ratings} {ratings === 1 ? "rating" : "ratings"}
+    <span className={`mono inline-flex items-center gap-1.5 text-lavender ${className}`} aria-label={`scored ${(rating * 2).toFixed(1)} out of 10 from ${ratings} rankings`}>
+      <span className="text-bone">{(rating * 2).toFixed(1)}</span>/10 · {ratings} {ratings === 1 ? "ranking" : "rankings"}
     </span>
   );
 }

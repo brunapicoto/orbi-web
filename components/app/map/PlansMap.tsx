@@ -3,10 +3,10 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { NYC, TILE_OPTIONS, TILE_URL, pinIcon } from "@/components/app/map/tiles";
+import { NYC, TILE_OPTIONS, TILE_URL, photoPinIcon } from "@/components/app/map/tiles";
 import { categoryOf } from "@/lib/app/categories";
 
-export type MapPlan = { id: string; lat: number; lng: number; kind: string; label: string };
+export type MapPlan = { id: string; lat: number; lng: number; kind: string; label: string; thumb?: string | null };
 export type Bounds = { south: number; west: number; north: number; east: number };
 
 /** The plans map: one pin per plan, coloured by category. Reports the visible area as it moves. */
@@ -28,7 +28,8 @@ export default function PlansMap({ plans, selected, onSelect, onMove, fitKey }: 
     if (!box.current || map.current) return;
     const m = L.map(box.current, { zoomControl: false }).setView(NYC, 12);
     L.tileLayer(TILE_URL, TILE_OPTIONS).addTo(m);
-    L.control.zoom({ position: "topright" }).addTo(m);
+    // bottom right: the top is the title, the list/calendar/map switch and the filters
+    L.control.zoom({ position: "bottomright" }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     const report = () => {
       const b = m.getBounds();
@@ -55,7 +56,7 @@ export default function PlansMap({ plans, selected, onSelect, onMove, fitKey }: 
     g.clearLayers();
     for (const p of plans) {
       const c = categoryOf(p.kind);
-      const mk = L.marker([p.lat, p.lng], { icon: pinIcon(c.color, c.ink, p.id === selected), title: p.label, keyboard: true, riseOnHover: true, zIndexOffset: p.id === selected ? 1000 : 0 });
+      const mk = L.marker([p.lat, p.lng], { icon: photoPinIcon(p.thumb ?? null, c.color, p.id === selected), title: p.label, keyboard: true, riseOnHover: true, zIndexOffset: p.id === selected ? 1000 : 0 });
       mk.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         cb.current.onSelect(p.id);

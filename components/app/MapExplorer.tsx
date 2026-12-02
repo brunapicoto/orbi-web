@@ -93,11 +93,11 @@ export function MapExplorer({ plans, demo }: { plans: PlanView[]; demo: boolean 
   const fitKey = JSON.stringify(f);
 
   return (
-    <div className={`fixed inset-x-0 bottom-[68px] z-30 flex flex-col md:flex-row-reverse ${demo ? "top-[32px]" : "top-0"}`}>
+    <div className={`fixed inset-x-0 bottom-[86px] z-30 flex flex-col md:flex-row-reverse ${demo ? "top-[32px]" : "top-0"}`}>
       {/* map */}
       <div className="relative min-h-0 flex-1">
         <PlansMap
-          plans={pinned.map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, kind: p.kind, label: p.title || p.place }))}
+          plans={pinned.map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, kind: p.kind, label: p.title || p.place, thumb: p.thumbnailUrl }))}
           selected={selected}
           onSelect={(id) => {
             setSelected(id);
@@ -109,18 +109,21 @@ export function MapExplorer({ plans, demo }: { plans: PlanView[]; demo: boolean 
         {/* top bar over the map */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex flex-col gap-2 p-3" style={{ paddingTop: demo ? undefined : "max(12px, env(safe-area-inset-top, 0px))" }}>
           <div className="pointer-events-auto flex items-center justify-between gap-2">
-            <ViewToggle current="map" />
+            <span className="display rounded-full bg-wine/95 px-4 py-1.5 text-[1.35rem] leading-tight text-bone shadow-lg backdrop-blur-md">what&apos;s your orbi into?</span>
+            <span className="rounded-full bg-wine/95 shadow-lg">
+              <ViewToggle current="map" />
+            </span>
+          </div>
+          <div className="pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" role="group" aria-label="category">
             <button
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
               aria-controls="map-filters"
-              className="mono rounded-full border border-line bg-ink/90 px-4 py-2 text-[12px] text-bone backdrop-blur-md"
+              className="mono shrink-0 rounded-full border border-line bg-ink/90 px-4 py-2 text-[12px] text-bone backdrop-blur-md"
             >
               filters{activeCount ? ` · ${activeCount}` : ""}
             </button>
-          </div>
-          <div className="pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" role="group" aria-label="category">
             {CATEGORIES.map((c) => (
               <button
                 key={c.id}

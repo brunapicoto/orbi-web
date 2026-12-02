@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListsClient } from "@/components/app/ListsClient";
 import { JunoMascot } from "@/components/app/JunoMascot";
+import { JunoTabs } from "@/components/app/JunoTabs";
 import { requireMe } from "@/lib/app/session";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +12,10 @@ export default async function Lists() {
   const lists = await store.lists();
   return (
     <div className="flex flex-col gap-8">
+      <JunoTabs current="lists" />
       <header className="flex flex-col gap-3">
         <p className="mono text-[11px] uppercase tracking-widest text-muted-2">your lists · only you see them</p>
-        <h1 className="display text-[3.2rem]">places worth a plan.</h1>
+        <h1 className="display text-[2.6rem] leading-none">places worth a plan.</h1>
         <p className="text-[16px] text-muted">coffee shops, bars, restaurants, parks, hidden gems. save them by hand, or bring them over from tiktok, instagram or your notes.</p>
       </header>
       <ListsClient lists={lists} />

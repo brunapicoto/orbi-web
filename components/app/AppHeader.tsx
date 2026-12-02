@@ -3,7 +3,7 @@ import Link from "next/link";
 /** Top of every main tab: where you are, then search, pings and you. */
 export function AppHeader({ neighborhood, photoUrl, initial }: { neighborhood: string | null; photoUrl: string | null; initial: string }) {
   return (
-    <header className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <Link href="/app/preferences" className="flex min-w-0 items-center gap-2.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bone/10 text-lavender" aria-hidden="true">
           <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -35,7 +35,7 @@ export function AppHeader({ neighborhood, photoUrl, initial }: { neighborhood: s
           )}
         </Link>
       </nav>
-    </header>
+    </div>
   );
 }
 
