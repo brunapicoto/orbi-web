@@ -9,6 +9,8 @@ import type { PlanView } from "@/lib/app/types";
 export type MyPlan = { plan: PlanView; day: string; time: string; status: "hosting" | "going" | "saved" };
 export type WeekDay = { day: string; dow: string; date: number; long: string; today: boolean };
 export type ToRank = { id: string; place: string; when: string } | null;
+/** a plan you checked in at: who was there is revealed, and you pick who to keep in your orbit */
+export type MetPlan = { id: string; place: string; when: string; arrived: number; kind: string; thumbnailUrl: string | null };
 
 function StatusPill({ status }: { status: MyPlan["status"] }) {
   return (
@@ -18,7 +20,7 @@ function StatusPill({ status }: { status: MyPlan["status"] }) {
   );
 }
 
-export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPlan[]; toRank: ToRank }) {
+export function MyCalendar({ week, mine, toRank, met = [] }: { week: WeekDay[]; mine: MyPlan[]; toRank: ToRank; met?: MetPlan[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const hosting = mine.filter((m) => m.status === "hosting" && m.plan.status !== "live");
   // next up is something you're in; saved plans only show in the agenda
@@ -156,6 +158,18 @@ export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPl
       {!picked ? (
         <section aria-labelledby="after-title" className="flex flex-col gap-2">
           <h2 id="after-title" className="display text-[1.4rem]">after the plan</h2>
+          {met.map((m) => (
+            <Link key={m.id} href={`/app/plan/${m.id}#orbit-title`} className="flex items-center gap-3 rounded-2xl bg-lavender p-3 text-ink">
+              <span className="relative h-[46px] w-[46px] shrink-0">
+                <PlanThumb plan={m} className="h-[46px] w-[46px] rounded-xl" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[14px] font-semibold">who did you meet at {m.place.toLowerCase()}?</span>
+                <span className="text-[12px]">{m.arrived} showed up · keep the ones you clicked with in your orbit</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          ))}
           {toRank ? (
             <Link href={`/app/memories/${toRank.id}`} className="flex items-center gap-3 rounded-2xl bg-ink p-3">
               <span className="flex min-w-0 flex-1 flex-col">

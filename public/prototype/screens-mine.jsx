@@ -182,6 +182,16 @@ function MyCalendarScreen({ t, dark, nav, state, setState }) {
         {!day && (
           <div style={{ padding: '22px 18px 0' }}>
             <div style={{ fontFamily: ORBI_TYPE.display, fontStyle: 'italic', fontSize: 22, marginBottom: 8 }}>after the plan</div>
+            <button onClick={() => nav('reveal')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 10, marginBottom: 8, borderRadius: 16, border: 'none', background: t.terracotta, color: ORBI_ON, cursor: 'pointer', textAlign: 'left' }}>
+              <div style={{ display: 'flex', flexShrink: 0 }}>
+                {[ORBI_IMAGES.p2, ORBI_IMAGES.p4, ORBI_IMAGES.p6].map((src, i) => <Avatar key={i} src={src} size={30} style={{ marginLeft: i ? -10 : 0, boxShadow: `0 0 0 2px ${t.terracotta}` }} />)}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>who did you meet at {ev.restaurant.toLowerCase()}?</div>
+                <div style={{ fontSize: 12, marginTop: 2 }}>see who showed up · keep them in your orbit</div>
+              </div>
+              <IcChevR size={16} />
+            </button>
             <button onClick={() => nav('rate')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, border: 'none', background: t.paper, color: t.ink, cursor: 'pointer', textAlign: 'left' }}>
               <div style={{ width: 46, height: 46, borderRadius: 12, background: `${t.surface} url(${ev.photos[0]}) center/cover`, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>

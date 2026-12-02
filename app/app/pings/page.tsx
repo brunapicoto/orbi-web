@@ -18,6 +18,10 @@ export default async function Pings() {
   for (const i of invites) {
     pings.push({ key: `mem-${i.id}`, href: `/app/memories/${i.id}`, kind: i.kind, title: `${i.fromName.toLowerCase()} added a memory with you`, text: `${i.place}. accept to keep it, or let it go. nothing is sent back.` });
   }
+  // after the plan: you were there, the names are revealed — pick who to keep in your orbit
+  for (const p of mine.filter((p) => p.status === "past" && p.meCheckedIn && Date.now() - new Date(p.startsAt).getTime() < 14 * 86400_000).reverse()) {
+    pings.push({ key: `met-${p.id}`, href: `/app/plan/${p.id}#orbit-title`, kind: p.kind, title: `who did you meet at ${(p.title || p.place).split(",")[0]}?`, text: `${p.arrived} showed up. keep the ones you clicked with in your orbit. if they pick you back, you're connected.` });
+  }
   for (const p of mine.filter((p) => p.status === "live")) {
     pings.push({ key: `live-${p.id}`, href: `/app/plan/${p.id}`, kind: p.kind, title: `it's starting: ${p.place}`, text: "the list is open. see who's here." });
   }

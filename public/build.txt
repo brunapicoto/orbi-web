@@ -1,1 +1,1 @@
-orbi redesign: items 1-8 (pings, you, empty states)
+orbi redesign: items 1-8 + who you met

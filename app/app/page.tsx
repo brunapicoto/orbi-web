@@ -1,5 +1,5 @@
 import { AppHeader, PageTitle } from "@/components/app/AppHeader";
-import { MyCalendar, type MyPlan, type ToRank, type WeekDay } from "@/components/app/MyCalendar";
+import { MyCalendar, type MetPlan, type MyPlan, type ToRank, type WeekDay } from "@/components/app/MyCalendar";
 import { TIME_ZONE, formatWhen } from "@/lib/app/kinds";
 import { requireMe } from "@/lib/app/session";
 
@@ -36,6 +36,13 @@ export default async function MyCalendarPage() {
     ? { id: unrated.id, place: unrated.place.split(",")[0], when: new Date(`${unrated.happenedOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase() }
     : null;
 
+  // after the plan: ones you checked in at in the last 2 weeks, so you can see who you met and keep them in your orbit
+  const met: MetPlan[] = plans
+    .filter((p) => p.status === "past" && (p.isHost || p.joined) && p.meCheckedIn && Date.now() - new Date(p.startsAt).getTime() < 14 * 86400_000)
+    .reverse()
+    .slice(0, 3)
+    .map((p) => ({ id: p.id, place: (p.title || p.place).split(",")[0], when: formatWhen(p.startsAt).split(" · ")[0], arrived: p.arrived, kind: p.kind, thumbnailUrl: p.thumbnailUrl }));
+
   const hosting = mine.filter((m) => m.status === "hosting").length;
   const saved = mine.filter((m) => m.status === "saved").length;
   const committed = mine.length - saved;
@@ -44,7 +51,7 @@ export default async function MyCalendarPage() {
     <div className="flex flex-col gap-6">
       <AppHeader neighborhood={me.neighborhood} photoUrl={me.photoUrl} initial={me.firstName.slice(0, 1).toLowerCase()} />
       <PageTitle kicker={`${committed} ${committed === 1 ? "plan" : "plans"} · ${hosting} hosting · ${saved} saved`} title="my calendar." />
-      <MyCalendar week={week} mine={mine} toRank={toRank} />
+      <MyCalendar week={week} mine={mine} toRank={toRank} met={met} />
     </div>
   );
 }
