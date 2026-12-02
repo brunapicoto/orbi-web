@@ -459,6 +459,31 @@ export async function answerMemory(id: string, accept: boolean, blur = false) {
   redirect(accept ? `/app/memories/${id}${blur ? "?blur=1" : ""}` : "/app/memories");
 }
 
+/** "i'm interested": save a plan without joining it. returns whether it's saved now. */
+export async function toggleInterest(planId: string): Promise<{ saved?: boolean; error?: string }> {
+  const store = await getStore();
+  try {
+    const saved = await store.toggleInterest(planId);
+    revalidatePath("/app");
+    return { saved };
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+}
+
+/** your starboard order for one kind, best first (only you see it) */
+export async function saveRankOrder(kind: string, memoryIds: string[]): Promise<{ error?: string }> {
+  if (!memoryIds.every((id) => /^[0-9a-z-]{1,64}$/i.test(id))) return { error: "something went wrong." };
+  const store = await getStore();
+  try {
+    await store.saveRankOrder(kind, memoryIds.slice(0, 500));
+    revalidatePath("/app/starboard");
+    return {};
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+}
+
 /** stars for an experience you were at. anonymous; the rating is about the experience, never the people. */
 export async function rateMemory(id: string, stars: number): Promise<FormState> {
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) return { error: "pick 1 to 5 stars." };

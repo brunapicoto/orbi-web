@@ -9,7 +9,8 @@ import { PeopleReveal } from "@/components/app/PeopleReveal";
 import { PhotoUpload } from "@/components/app/PhotoUpload";
 import { SpotDots, TrustDot, planLine } from "@/components/app/PlanCard";
 import { ProgressBars, progressLine } from "@/components/app/PlanThumb";
-import { ShareLink } from "@/components/app/ShareLink";
+import { InterestButton } from "@/components/app/InterestButton";
+import { ShareButton, ShareLink } from "@/components/app/ShareLink";
 import { MiniMap } from "@/components/app/map";
 import { hostLine } from "@/lib/app/hostLine";
 import { formatWhen, planLabel, planNoun } from "@/lib/app/kinds";
@@ -44,6 +45,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const full = plan.taken >= plan.openSpots;
   const [day, time] = formatWhen(plan.startsAt).split(" · ");
   const name = (plan.title || plan.place).split(",")[0];
+  const myInterests: string[] = started ? [] : await store.interests();
+  const counts: Record<string, number> = started ? {} : await store.interestCounts([plan.id]);
+  const savedByMe = myInterests.includes(plan.id);
+  const interestedN = counts[plan.id] ?? 0;
 
   return (
     <article className="-mx-5 -mt-6 flex flex-col gap-8">
@@ -109,18 +114,49 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </div>
         ) : null}
 
-        {/* place, price, map */}
-        <div className="flex flex-col gap-3">
-          <p className="text-muted">
-            {plan.title ? plan.place : plan.place}
-            {priceLabel(plan.priceLevel) ? <span className="mono text-muted-2"> · {priceLabel(plan.priceLevel)}</span> : null}
-          </p>
-          {plan.costNote ? <p className="text-[15px] text-muted-2">{plan.costNote}</p> : null}
-          {plan.lat !== null && plan.lng !== null ? <MiniMap lat={plan.lat} lng={plan.lng} kind={plan.kind} label={plan.place} /> : null}
-          {plan.sourceUrl ? (
-            <a href={plan.sourceUrl} target="_blank" rel="noopener noreferrer" className="mono link-draw self-start text-[12px] text-lavender-soft">
-              the video{plan.sourceAuthor ? ` · ${plan.sourceAuthor}` : ""} ↗
-            </a>
+        {/* how many are interested: a number, never who */}
+        {!started && interestedN > 0 ? (
+          <div className="flex items-center gap-3 rounded-2xl bg-ink-2 px-3.5 py-3 ring-1 ring-line ring-inset">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-bone/10 text-lavender" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M12 2c0 4-5 6-5 11a5 5 0 0 0 10 0c0-2-1-3-2-4 0 1-1 2-2 2 1-3 1-6-1-9z" /></svg>
+            </span>
+            <span className="flex flex-col">
+              <span className="text-[13.5px] font-medium">{interestedN} {interestedN === 1 ? "person" : "people"} interested</span>
+              <span className="text-[12px] text-muted-2">from your mutuals · you see counts, never names</span>
+            </span>
+          </div>
+        ) : null}
+
+        {/* place, price, map: one card, like the prototype */}
+        <div className="flex flex-col gap-1.5 rounded-2xl bg-ink-2 p-1.5 ring-1 ring-line ring-inset">
+          <div className="flex items-center gap-3 px-2 pb-1.5 pt-2">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-bone/10 text-bone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth={1.7}><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[13.5px] font-medium">{plan.place.split(",")[0]}</span>
+              <span className="truncate text-[12px] text-muted-2">
+                {[plan.place.split(",").slice(1).join(",").trim() || null, plan.neighborhood, priceLabel(plan.priceLevel)].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            {plan.lat !== null && plan.lng !== null ? (
+              <a href={`https://www.google.com/maps/search/?api=1&query=${plan.lat},${plan.lng}`} target="_blank" rel="noopener noreferrer" aria-label="directions" className="flex h-9 w-9 items-center justify-center text-lavender">
+                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7 7-16z" /></svg>
+              </a>
+            ) : null}
+          </div>
+          {plan.lat !== null && plan.lng !== null ? (
+            <div className="overflow-hidden rounded-xl"><MiniMap lat={plan.lat} lng={plan.lng} kind={plan.kind} label={plan.place} /></div>
+          ) : null}
+          {plan.costNote || plan.sourceUrl ? (
+            <div className="flex flex-wrap items-center gap-x-3 px-2 pb-1.5 pt-1">
+              {plan.costNote ? <span className="text-[13px] text-muted-2">{plan.costNote}</span> : null}
+              {plan.sourceUrl ? (
+                <a href={plan.sourceUrl} target="_blank" rel="noopener noreferrer" className="mono link-draw text-[12px] text-lavender-soft">
+                  the video{plan.sourceAuthor ? ` · ${plan.sourceAuthor}` : ""} ↗
+                </a>
+              ) : null}
+            </div>
           ) : null}
         </div>
 
@@ -178,6 +214,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
         {/* at the door */}
         {doorOpen && !plan.meCheckedIn ? <CheckIn planId={plan.id} place={plan.place} arrived={plan.arrived} total={total} /> : null}
+
+        {/* interested + share, side by side (the host shares from the box below) */}
+        {!started && !plan.isHost ? (
+          <div className="flex gap-2.5">
+            {!plan.joined ? <InterestButton planId={plan.id} saved={savedByMe} /> : null}
+            {plan.shareSlug ? <ShareButton slug={plan.shareSlug} /> : null}
+          </div>
+        ) : null}
 
         {/* saving a spot */}
         {!started && !inPlan ? (

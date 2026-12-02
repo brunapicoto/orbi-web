@@ -43,6 +43,7 @@ export default async function YourOrbi({ searchParams }: { searchParams: Promise
   // filling up fast: closest to full first
   const trending = [...base].sort((a, b) => b.taken / Math.max(1, b.openSpots) - a.taken / Math.max(1, a.openSpots)).slice(0, 4);
   const unrated = memories.find((m) => m.inIt && m.myRating == null);
+  const [interests, counts] = await Promise.all([store.interests(), store.interestCounts(base.map((p) => p.id))]);
 
   const q = (o: { kind?: string | null; when?: When }) => {
     const s = new URLSearchParams();
@@ -139,7 +140,7 @@ export default async function YourOrbi({ searchParams }: { searchParams: Promise
           <ul className="flex flex-col gap-3">
             {ranked.map(({ plan, why }) => (
               <li key={plan.id}>
-                <ExploreCard plan={plan} why={why} />
+                <ExploreCard plan={plan} why={why} interested={counts[plan.id] ?? 0} saved={interests.includes(plan.id)} />
               </li>
             ))}
           </ul>
@@ -164,10 +165,15 @@ export default async function YourOrbi({ searchParams }: { searchParams: Promise
 }
 
 /** The compact card from the prototype: picture with the kind, then name, when, place, why. */
-function ExploreCard({ plan, why }: { plan: PlanView; why: string | null }) {
+function ExploreCard({ plan, why, interested, saved }: { plan: PlanView; why: string | null; interested: number; saved: boolean }) {
   const price = priceLabel(plan.priceLevel);
   return (
-    <Link href={`/app/plan/${plan.id}`} className="flex gap-[13px] rounded-[20px] bg-ink p-[11px]">
+    <Link href={`/app/plan/${plan.id}`} className="relative flex gap-[13px] rounded-[20px] bg-ink p-[11px]">
+      {saved ? (
+        <svg viewBox="0 0 24 24" className="absolute right-3 top-3 h-[17px] w-[17px] text-lavender" fill="currentColor" aria-label="saved">
+          <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z" />
+        </svg>
+      ) : null}
       <div className="relative h-[112px] w-[104px] shrink-0 overflow-hidden rounded-[14px]">
         <PlanThumb plan={plan} className="absolute inset-0 h-full w-full" />
         <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-ink/55 px-[7px] py-[3px] text-[10px] font-medium text-bone backdrop-blur-sm">
@@ -175,10 +181,11 @@ function ExploreCard({ plan, why }: { plan: PlanView; why: string | null }) {
         </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col pt-0.5">
-        <span className="display text-[1.3rem] leading-[1.02] [overflow-wrap:anywhere]">{plan.title || plan.place.split(",")[0]}</span>
+        <span className="display pr-5 text-[1.3rem] leading-[1.02] [overflow-wrap:anywhere]">{plan.title || plan.place.split(",")[0]}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-2">
           <span>{formatWhen(plan.startsAt)}</span>
           <span>· {plan.taken + 1 + plan.bringing} in</span>
+          {interested > 0 ? <span>· {interested} interested</span> : null}
         </span>
         <span className="mt-1.5 truncate text-[11.5px] text-muted">
           {[plan.neighborhood, price, plan.hostMutuals ? `${plan.hostMutuals} mutuals` : null].filter(Boolean).join(" · ")}

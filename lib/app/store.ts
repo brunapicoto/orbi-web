@@ -28,6 +28,15 @@ export interface Store {
   replaceMemoryPhoto(memoryId: string, photoId: string, file: File): Promise<void>;
   /** rate an experience you were at, 1 to 5 (again to change it). anonymous. */
   rateMemory(id: string, stars: number): Promise<void>;
+  /** plans you saved with "i'm interested" (not joined) */
+  interests(): Promise<string[]>;
+  /** save / unsave a plan. true when it's saved */
+  toggleInterest(planId: string): Promise<boolean>;
+  /** how many people are interested, per plan. a number, never who */
+  interestCounts(ids: string[]): Promise<Record<string, number>>;
+  /** your own starboard order (best first per kind), for experiences with the same score */
+  rankOrder(): Promise<{ memoryId: string; kind: string; position: number }[]>;
+  saveRankOrder(kind: string, memoryIds: string[]): Promise<void>;
   /** everything you can see at a place, or of one activity: one weighted score, hidden below 3 people */
   experienceSummary(f: { place?: string; kind?: string }): Promise<ExperienceSummary>;
   /** places (or activities) by how many experiences happened there between two days */
@@ -82,6 +91,7 @@ export function friendly(err: unknown): string {
   if (/who were there can rate/.test(msg)) return "only people who were there can rate it.";
   if (/opens an hour before/.test(msg)) return "check-in opens an hour before the plan.";
   if (/plan is over/.test(msg)) return "this plan is over.";
+  if (/almost ready/.test(msg)) return msg;
   return "something went wrong. please try again.";
 }
 
@@ -234,6 +244,34 @@ async function supabaseStore(): Promise<Store> {
     async rateMemory(id, stars) {
       const { error } = await sb.rpc("rate_memory", { m: id, stars });
       if (error) throw error;
+    },
+    // interests and starboard order live in supabase/interests_and_ranks.sql. Until it runs,
+    // reads come back empty (nothing breaks) and writes say so.
+    async interests() {
+      const { data, error } = await sb.rpc("my_interests");
+      if (error) return [];
+      return ((data ?? []) as { plan_id: string }[]).map((r) => r.plan_id);
+    },
+    async toggleInterest(planId) {
+      const { data, error } = await sb.rpc("toggle_interest", { p: planId });
+      if (error) throw new Error(/function|schema cache/i.test(error.message) ? "saving plans is almost ready. try again soon." : error.message);
+      return Boolean(data);
+    },
+    async interestCounts(ids) {
+      if (!ids.length) return {};
+      const { data, error } = await sb.rpc("interest_counts", { ids });
+      if (error) return {};
+      return Object.fromEntries(((data ?? []) as { plan_id: string; n: number }[]).map((r) => [r.plan_id, r.n]));
+    },
+    async rankOrder() {
+      const { data, error } = await sb.rpc("my_rank_order");
+      if (error) return [];
+      return ((data ?? []) as { memory_id: string; kind: string; position: number }[]).map((r) => ({ memoryId: r.memory_id, kind: r.kind, position: r.position }));
+    },
+    async saveRankOrder(kind, memoryIds) {
+      const { error } = await sb.rpc("save_rank_order", { k: kind, ids: memoryIds });
+      // the order is a nice-to-have on top of the score; don't fail the ranking over it
+      if (error && !/function|schema cache/i.test(error.message)) throw error;
     },
     async experienceSummary(f) {
       const { data, error } = await sb.rpc("experience_summary", { at_place: f.place ?? null, of_kind: f.kind ?? null });

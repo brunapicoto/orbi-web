@@ -222,6 +222,10 @@ function band(n: number) {
 
 const nameOf = (id: string) => (id === ME ? state().me.firstName ?? "you" : state().people[id]);
 
+// demo-only: "i'm interested" and your starboard order, kept in memory like the rest
+const demoInterests = new Set<string>();
+const demoRanks = new Map<string, string[]>();
+
 export async function demoStore(): Promise<Store> {
   const s = state();
   return {
@@ -376,6 +380,27 @@ export async function demoStore(): Promise<Store> {
       if (!m || !inMemory(m)) throw new Error("only people who were there can rate it");
       if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new Error("pick 1 to 5 stars");
       m.ratings = { ...(m.ratings ?? {}), [ME]: stars };
+    },
+    async interests() {
+      return [...demoInterests];
+    },
+    async toggleInterest(planId) {
+      if (demoInterests.has(planId)) {
+        demoInterests.delete(planId);
+        return false;
+      }
+      demoInterests.add(planId);
+      return true;
+    },
+    async interestCounts(ids) {
+      // demo: a few others per plan, plus you
+      return Object.fromEntries(ids.map((id) => [id, (id.length % 5) + 2 + (demoInterests.has(id) ? 1 : 0)]));
+    },
+    async rankOrder() {
+      return [...demoRanks].flatMap(([kind, ids]) => ids.map((memoryId, position) => ({ memoryId, kind, position: position + 1 })));
+    },
+    async saveRankOrder(kind, memoryIds) {
+      demoRanks.set(kind, memoryIds);
     },
     async experienceSummary(f): Promise<ExperienceSummary> {
       if (!f.place && !f.kind) return { average: null, ratings: null, experiences: 0 };

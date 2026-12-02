@@ -16,10 +16,12 @@ export default async function Starboard({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const view = sp.view === "network" ? "network" : "mine";
   const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
-  const [memories, popular] = await Promise.all([
+  const [memories, popular, order] = await Promise.all([
     store.memories(),
     store.popular(day(new Date(Date.now() - 365 * 86400_000)), day(new Date()), "place"),
+    store.rankOrder(),
   ]);
+  const pos = new Map(order.map((o) => [o.memoryId, o.position]));
 
   const mineAll = memories.filter((m) => m.inIt && m.myRating != null);
   const toRank = memories.filter((m) => m.inIt && m.myRating == null);
@@ -27,7 +29,7 @@ export default async function Starboard({ searchParams }: { searchParams: Promis
   const kind = sp.kind && kinds.includes(sp.kind) ? sp.kind : kinds[0] ?? "dinner";
   const mine = mineAll
     .filter((m) => m.kind === kind)
-    .sort((a, b) => (b.myRating as number) - (a.myRating as number) || b.happenedOn.localeCompare(a.happenedOn));
+    .sort((a, b) => (b.myRating as number) - (a.myRating as number) || (pos.get(a.id) ?? 9999) - (pos.get(b.id) ?? 9999) || b.happenedOn.localeCompare(a.happenedOn));
   const network = popular
     .filter((p) => p.kind === kind)
     .sort((a, b) => Number(b.average != null) - Number(a.average != null) || (b.average ?? 0) - (a.average ?? 0));

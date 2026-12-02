@@ -5,14 +5,14 @@ import { useState } from "react";
 import { PlanThumb, ProgressBars, progressLine } from "@/components/app/PlanThumb";
 import type { PlanView } from "@/lib/app/types";
 
-export type MyPlan = { plan: PlanView; day: string; time: string; status: "hosting" | "going" };
+export type MyPlan = { plan: PlanView; day: string; time: string; status: "hosting" | "going" | "saved" };
 export type WeekDay = { day: string; dow: string; date: number; long: string; today: boolean };
 export type ToRank = { id: string; place: string; when: string } | null;
 
 function StatusPill({ status }: { status: MyPlan["status"] }) {
   return (
-    <span className={`mono inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px] text-[9.5px] ${status === "hosting" ? "bg-lavender text-ink" : "bg-bone/10 text-bone"}`}>
-      {status === "hosting" ? "hosting" : "✓ going"}
+    <span className={`mono inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px] text-[9.5px] ${status === "hosting" ? "bg-lavender text-ink" : status === "going" ? "bg-bone/10 text-bone" : "border border-dashed border-bone/40 text-muted-2"}`}>
+      {status === "hosting" ? "hosting" : status === "going" ? "✓ going" : "★ saved"}
     </span>
   );
 }
@@ -20,7 +20,8 @@ function StatusPill({ status }: { status: MyPlan["status"] }) {
 export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPlan[]; toRank: ToRank }) {
   const [picked, setPicked] = useState<string | null>(null);
   const hosting = mine.filter((m) => m.status === "hosting" && m.plan.status !== "live");
-  const next = mine[0] ?? null;
+  // next up is something you're in; saved plans only show in the agenda
+  const next = mine.find((m) => m.status !== "saved") ?? null;
   const shown = picked ? mine.filter((m) => m.day === picked) : mine;
   const days = Array.from(new Set(shown.map((m) => m.day)));
   const label = (day: string) => {
@@ -36,7 +37,7 @@ export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPl
       <div className="-mx-1 flex justify-between">
         {week.map((w) => {
           const items = mine.filter((m) => m.day === w.day);
-          const lead = items[0];
+          const lead = items.find((m) => m.status !== "saved");
           const sel = picked === w.day;
           return (
             <button
@@ -58,7 +59,7 @@ export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPl
                 <span className={`display relative text-[1.25rem] ${lead ? "text-bone" : ""}`}>{w.date}</span>
               </span>
               <span className="flex h-1 gap-[3px]" aria-hidden="true">
-                {items.slice(0, 3).map((m) => <span key={m.plan.id} className="h-1 w-1 rounded-full bg-lavender" />)}
+                {items.slice(0, 3).map((m) => <span key={m.plan.id} className={`h-1 w-1 rounded-full ${m.status === "saved" ? "bg-bone/40" : "bg-lavender"}`} />)}
               </span>
             </button>
           );
@@ -133,7 +134,7 @@ export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPl
                 <ul className="flex min-w-0 flex-1 flex-col gap-2">
                   {shown.filter((m) => m.day === day).map(({ plan, time, status }) => (
                     <li key={plan.id}>
-                      <Link href={`/app/plan/${plan.id}`} className="flex items-center gap-3 rounded-2xl bg-ink p-2.5">
+                      <Link href={`/app/plan/${plan.id}`} className={`flex items-center gap-3 rounded-2xl p-2.5 ${status === "saved" ? "border border-dashed border-line" : "bg-ink"}`}>
                         <PlanThumb plan={plan} className="h-[46px] w-[46px] rounded-xl" />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[14px] font-semibold">{plan.title || plan.place.split(",")[0]}</span>

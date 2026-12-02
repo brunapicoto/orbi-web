@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** My calendar: everything that's yours — your week, what's next, what you host, what to rank. */
 export default async function MyCalendarPage() {
   const { store, me } = await requireMe("/app");
-  const [plans, memories] = await Promise.all([store.plans(), store.memories()]);
+  const [plans, memories, interests] = await Promise.all([store.plans(), store.memories(), store.interests()]);
 
   const nyDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
@@ -22,10 +22,14 @@ export default async function MyCalendarPage() {
     };
   });
 
+  // yours: hosting, going, and the ones you saved with "i'm interested"
   const mine: MyPlan[] = plans
-    .filter((p) => (p.isHost || p.joined) && p.status !== "past")
+    .filter((p) => (p.isHost || p.joined || interests.includes(p.id)) && p.status !== "past")
     .sort((a, b) => (a.status === "live" ? -1 : 0) - (b.status === "live" ? -1 : 0) || a.startsAt.localeCompare(b.startsAt))
-    .map((p) => ({ plan: p, day: nyDay(new Date(p.startsAt)), time: formatWhen(p.startsAt).split(" · ")[1], status: (p.isHost ? "hosting" : "going") as MyPlan["status"] }));
+    .map((p) => ({
+      plan: p, day: nyDay(new Date(p.startsAt)), time: formatWhen(p.startsAt).split(" · ")[1],
+      status: (p.isHost ? "hosting" : p.joined ? "going" : "saved") as MyPlan["status"],
+    }));
 
   const unrated = memories.find((m) => m.inIt && m.myRating == null);
   const toRank: ToRank = unrated
@@ -33,11 +37,13 @@ export default async function MyCalendarPage() {
     : null;
 
   const hosting = mine.filter((m) => m.status === "hosting").length;
+  const saved = mine.filter((m) => m.status === "saved").length;
+  const committed = mine.length - saved;
 
   return (
     <div className="flex flex-col gap-6">
       <AppHeader neighborhood={me.neighborhood} photoUrl={me.photoUrl} initial={me.firstName.slice(0, 1).toLowerCase()} />
-      <PageTitle kicker={`${mine.length} ${mine.length === 1 ? "plan" : "plans"} · ${hosting} hosting`} title="my calendar." />
+      <PageTitle kicker={`${committed} ${committed === 1 ? "plan" : "plans"} · ${hosting} hosting · ${saved} saved`} title="my calendar." />
       <MyCalendar week={week} mine={mine} toRank={toRank} />
     </div>
   );

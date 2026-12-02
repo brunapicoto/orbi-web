@@ -125,9 +125,15 @@ export default async function MemoryPage({ params, searchParams }: { params: Pro
           place={m.place.split(",")[0]}
           kind={m.kind}
           mine={m.myRating}
-          peers={(await store.memories())
-            .filter((x) => x.id !== m.id && x.inIt && x.kind === m.kind && x.myRating != null)
-            .map((x) => ({ id: x.id, place: x.place.split(",")[0], stars: x.myRating as number }))}
+          peers={await (async () => {
+            // your other experiences of this kind, best first: by score, then the order you chose
+            const [all, order] = await Promise.all([store.memories(), store.rankOrder()]);
+            const pos = new Map(order.map((o) => [o.memoryId, o.position]));
+            return all
+              .filter((x) => x.id !== m.id && x.inIt && x.kind === m.kind && x.myRating != null)
+              .sort((a, b) => (b.myRating as number) - (a.myRating as number) || (pos.get(a.id) ?? 9999) - (pos.get(b.id) ?? 9999))
+              .map((x) => ({ id: x.id, place: x.place.split(",")[0], stars: x.myRating as number }));
+          })()}
         />
       ) : null}
 

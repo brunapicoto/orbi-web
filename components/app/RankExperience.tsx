@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { rateMemory } from "@/app/app/actions";
+import { rateMemory, saveRankOrder } from "@/app/app/actions";
 import { KindIcon } from "@/components/app/KindIcon";
 import { kindLabel } from "@/lib/app/kinds";
 
@@ -41,8 +41,12 @@ export function RankExperience({ memoryId, place, kind, mine, peers }: { memoryI
     setErr("");
     start(async () => {
       const res = await rateMemory(memoryId, stars);
-      if (res.error) setErr(res.error);
-      else setResult({ rank: betterN + pos + 1, of: sorted.length + 1, stars });
+      if (res.error) return setErr(res.error);
+      // keep the exact order you chose, so ties stay where you put them
+      const ids = sorted.map((p) => p.id);
+      ids.splice(betterN + pos, 0, memoryId);
+      await saveRankOrder(kind, ids);
+      setResult({ rank: betterN + pos + 1, of: sorted.length + 1, stars });
     });
   };
   const pick = (b: Bucket) => {
