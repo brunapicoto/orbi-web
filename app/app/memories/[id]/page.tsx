@@ -4,7 +4,7 @@ import { answerMemory } from "@/app/app/actions";
 import { BlurEditor } from "@/components/app/BlurEditor";
 import { KindIcon } from "@/components/app/KindIcon";
 import { PhotoUpload } from "@/components/app/PhotoUpload";
-import { RateExperience } from "@/components/app/RateExperience";
+import { RankExperience } from "@/components/app/RankExperience";
 import { RatingLine } from "@/components/app/Rating";
 import { kindLabel } from "@/lib/app/kinds";
 import { requireMe } from "@/lib/app/session";
@@ -119,7 +119,17 @@ export default async function MemoryPage({ params, searchParams }: { params: Pro
         {!invite && !m.inIt ? <p className="mono text-[12px] text-lavender-soft">from your network</p> : null}
       </header>
 
-      {!invite && m.inIt ? <RateExperience memoryId={m.id} mine={m.myRating} /> : null}
+      {!invite && m.inIt ? (
+        <RankExperience
+          memoryId={m.id}
+          place={m.place.split(",")[0]}
+          kind={m.kind}
+          mine={m.myRating}
+          peers={(await store.memories())
+            .filter((x) => x.id !== m.id && x.inIt && x.kind === m.kind && x.myRating != null)
+            .map((x) => ({ id: x.id, place: x.place.split(",")[0], stars: x.myRating as number }))}
+        />
+      ) : null}
 
       {!invite ? (
         <section className="flex flex-col gap-3" aria-label={m.inIt ? "add a photo" : "who can see this"}>

@@ -67,7 +67,7 @@ export function TwoWeeks({ days, plans }: { days: CalDay[]; plans: CalPlan[] }) 
             ))}
           </ul>
         ) : (
-          <p className="text-[14px] text-muted">nothing yet. <Link href="/app?show=open" className="link-draw text-lavender">see what&apos;s open</Link></p>
+          <p className="text-[14px] text-muted">nothing yet. <Link href="/app/orbi?show=open" className="link-draw text-lavender">see what&apos;s open</Link></p>
         )}
         <p className="mono flex items-center gap-3 pt-1 text-[11px] text-muted-2">
           <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-lavender" />going</span>

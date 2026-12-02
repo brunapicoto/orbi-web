@@ -67,7 +67,7 @@ export default async function You() {
         <h2 id="plans-title" className="mono text-[11px] uppercase tracking-widest text-muted-2">your next two weeks</h2>
         <TwoWeeks days={days} plans={calPlans} />
         <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-ink-2 ring-1 ring-line ring-inset">
-          <Row href="/app?show=going" label="coming up" value={`${upcoming} going · ${hosting} hosting`} />
+          <Row href="/app" label="coming up" value={`${upcoming} going · ${hosting} hosting`} />
           <Row href="/app/memories" label="past" value={String(went)} />
           <Row href="/app/lists" label="your lists" value="places worth a plan" />
         </ul>
