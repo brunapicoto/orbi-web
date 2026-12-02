@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EmptyState } from "@/components/app/EmptyState";
 import { PlanThumb, ProgressBars, progressLine } from "@/components/app/PlanThumb";
 import type { PlanView } from "@/lib/app/types";
 
@@ -115,13 +116,12 @@ export function MyCalendar({ week, mine, toRank }: { week: WeekDay[]; mine: MyPl
           {picked ? <button type="button" onClick={() => setPicked(null)} className="text-[12.5px] font-semibold text-lavender">whole week</button> : null}
         </div>
         {days.length === 0 ? (
-          <div className="flex flex-col gap-3 text-[14px] text-muted">
-            <p>nothing on {picked ? "this day" : "your calendar"} yet.</p>
-            <div className="flex gap-2">
-              <Link href="/app/orbi" className="rounded-full border border-line px-4 py-2.5 text-[13px] text-bone">explore plans</Link>
-              <Link href="/app/new" className="rounded-full bg-bone px-4 py-2.5 text-[13px] font-semibold text-ink">host something</Link>
-            </div>
-          </div>
+          <EmptyState
+            compact={Boolean(picked)}
+            title={picked ? "a free day." : "your calendar is open."}
+            text={picked ? "nothing yet. be the one who opens a plan." : "save a spot in something your orbit is doing, or open a few spots yourself. it only happens if 3 or more say yes."}
+            actions={[{ href: "/app/orbi", label: "explore your orbi" }, { href: "/app/new", label: "host something", primary: true }]}
+          />
         ) : (
           days.map((day) => {
             const l = label(day);

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EmptyState } from "@/components/app/EmptyState";
 import { KindIcon } from "@/components/app/KindIcon";
 import { PlanThumb, progressLine } from "@/components/app/PlanThumb";
 import { hostLine } from "@/lib/app/hostLine";
@@ -67,11 +68,11 @@ export function OrbiCalendar({ week, plans }: { week: WeekDay[]; plans: DayPlan[
         </div>
 
         {list.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="display text-[1.5rem]">a quiet day.</p>
-            <p className="mt-1.5 text-[13px] text-muted">nothing open yet — be the one who opens a plan.</p>
-            <Link href="/app/new" className="mt-4 inline-flex rounded-full bg-bone px-5 py-3 text-[13.5px] font-semibold text-ink">host something on {w.long}</Link>
-          </div>
+          <EmptyState
+            title="a quiet day."
+            text="nothing open yet — be the one who opens a plan."
+            actions={[{ href: "/app/new", label: `host something on ${w.long}`, primary: true }]}
+          />
         ) : (
           <ul className="mt-1">
             {list.map(({ plan, time }) => (

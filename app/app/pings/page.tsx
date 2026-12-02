@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/app/EmptyState";
 import { KindIcon } from "@/components/app/KindIcon";
 import { formatWhen, planNoun } from "@/lib/app/kinds";
 import { requireMe } from "@/lib/app/session";
@@ -45,31 +46,41 @@ export default async function Pings() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-2">
-        <p className="mono text-muted-2">pings</p>
-        <h1 className="display text-[3rem]">the few things worth telling you.</h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <Link href="/app" aria-label="back" className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-bone/10 text-bone">‹</Link>
+        <p className="mono text-[11px] tracking-wider text-muted-2">pings</p>
+        <span className="w-[38px]" />
+      </div>
+      <header className="flex flex-col gap-1">
+        <p className="mono text-[10.5px] uppercase tracking-widest text-muted-2">{pings.length ? `${pings.length} for you` : "all quiet"}</p>
+        <h1 className="display text-[2.6rem] leading-[0.98]">the few things worth telling you.</h1>
       </header>
       {pings.length ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-2">
           {pings.map((g) => (
             <li key={g.key}>
-              <Link href={g.href} className="flex items-start gap-4 rounded-3xl bg-ink-2 p-5 ring-1 ring-line ring-inset hover:ring-lavender/50">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bordeaux text-lavender">
-                  <KindIcon kind={g.kind} className="h-5 w-5" />
+              <Link href={g.href} className="flex items-center gap-3 rounded-2xl bg-ink p-3.5 hover:ring-1 hover:ring-lavender/50">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wine text-bone">
+                  <KindIcon kind={g.kind} className="h-[18px] w-[18px]" />
                 </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-bone">{g.title}</span>
-                  <span className="text-[15px] text-muted">{g.text}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[14px] font-semibold text-bone">{g.title}</span>
+                  <span className="text-[12.5px] leading-snug text-muted-2">{g.text}</span>
                 </span>
+                <span aria-hidden="true" className="text-muted-2">›</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-muted">a quiet week. sometimes that&apos;s the point.</p>
+        <EmptyState
+          title="a quiet week."
+          text="sometimes that's the point. when a plan you're in moves, or someone in your orbit opens one, it shows up here."
+          actions={[{ href: "/app/orbi", label: "see what's open" }, { href: "/app/new", label: "host something", primary: true }]}
+        />
       )}
-      <p className="display text-center text-[1.4rem] text-muted-2">we don&apos;t buzz. we whisper.</p>
+      <p className="display text-center text-[1.3rem] text-muted-2">we don&apos;t buzz. we whisper.</p>
     </div>
   );
 }

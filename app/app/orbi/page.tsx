@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { OrbitDial } from "@/components/OrbitDial";
 import { AppHeader, PageTitle } from "@/components/app/AppHeader";
+import { EmptyState } from "@/components/app/EmptyState";
 import { JunoMascot } from "@/components/app/JunoMascot";
 import { KindIcon } from "@/components/app/KindIcon";
 import { PlanThumb, progressLine } from "@/components/app/PlanThumb";
@@ -144,17 +144,19 @@ export default async function YourOrbi({ searchParams }: { searchParams: Promise
               </li>
             ))}
           </ul>
-        ) : plans.length ? (
-          <p className="text-[14px] text-muted">
-            nothing here yet — try another day, or{" "}
-            <Link href="/app/new" className="link-draw text-lavender">post one</Link>.
-          </p>
+        ) : openAll.length ? (
+          <EmptyState
+            compact
+            title="nothing here yet."
+            text="try another day or another kind of plan — or open one yourself."
+            actions={[{ href: "/app/orbi", label: "see everything" }, { href: "/app/new", label: "host something", primary: true }]}
+          />
         ) : (
-          <div className="flex flex-col items-center gap-6 py-6 text-center">
-            <div className="w-24"><OrbitDial phase="plan" interactive={false} /></div>
-            <p className="max-w-[30ch] text-muted">plans show up here when your mutuals post them. start by inviting a few people.</p>
-            <Link href="/app/mutuals" className="mono inline-flex min-h-12 items-center rounded-full bg-bone px-6 text-ink hover:bg-lavender">invite your mutuals</Link>
-          </div>
+          <EmptyState
+            title="your orbi is quiet."
+            text="plans show up here when people in your orbit open them. bring a few mutuals in, or be the first to open a plan."
+            actions={[{ href: "/app/mutuals", label: "invite your mutuals", primary: true }, { href: "/app/new", label: "host something" }]}
+          />
         )}
         {!prefs && ranked.length ? (
           <Link href="/app/preferences" className="mono link-draw self-start text-[12px] text-lavender">tell us what you&apos;re into, so these come in your order</Link>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/app/EmptyState";
 import { KindIcon } from "@/components/app/KindIcon";
 import { PlanThumb } from "@/components/app/PlanThumb";
 import { TIME_ZONE, formatWhen, kindLabel } from "@/lib/app/kinds";
@@ -67,7 +68,12 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           </div>
         ))}
         {!placeHits.length && !planHits.length ? (
-          <p className="py-4 text-[14px] text-muted">nothing yet in your network. <Link href="/app/new" className="link-draw text-lavender">be the first to make it a plan</Link>.</p>
+          <EmptyState
+            compact
+            title={q ? `nothing for “${q}” yet.` : "nothing in your network yet."}
+            text="places and activities show up here once people one step from you have been, with their score once 3 have ranked them."
+            actions={[{ href: q ? `/app/new?place=${encodeURIComponent(q)}` : "/app/new", label: "be the first to make it a plan", primary: true }]}
+          />
         ) : null}
       </section>
     </div>

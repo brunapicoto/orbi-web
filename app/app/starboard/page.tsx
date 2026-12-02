@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app/AppHeader";
+import { EmptyState } from "@/components/app/EmptyState";
 import { KindIcon } from "@/components/app/KindIcon";
 import { StarboardIcon } from "@/components/app/TabBar";
 import { TIME_ZONE, kindLabel } from "@/lib/app/kinds";
@@ -99,7 +100,11 @@ export default async function Starboard({ searchParams }: { searchParams: Promis
             })}
           </ol>
         ) : (
-          <p className="py-6 text-[14px] text-muted">nothing ranked yet. after your next {kindLabel(kind)} plan, orbi asks how it was.</p>
+          <EmptyState
+            title="your starboard is empty."
+            text={`after your next ${kindLabel(kind)} plan, orbi asks how it was — loved it, fine or not for me — and it lands here, ranked against the others.`}
+            actions={toRank[0] ? [{ href: `/app/memories/${toRank[0].id}`, label: "rank your last plan", primary: true }] : [{ href: "/app/orbi", label: "find a plan", primary: true }]}
+          />
         )
       ) : (
         <>
@@ -126,7 +131,7 @@ export default async function Starboard({ searchParams }: { searchParams: Promis
               })}
             </ol>
           ) : (
-            <p className="py-6 text-[14px] text-muted">no {kindLabel(kind)} plans ranked in your network yet.</p>
+            <EmptyState compact title="nothing ranked nearby yet." text={`once 3 people one step from you rank a ${kindLabel(kind)} plan, it shows up here.`} />
           )}
         </>
       )}

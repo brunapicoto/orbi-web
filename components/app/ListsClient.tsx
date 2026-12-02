@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { addPlace, createList, deleteList, deletePlace, importPlaces, savePlaces, type FormState, type ImportState } from "@/app/app/actions";
+import { EmptyState } from "@/components/app/EmptyState";
 import { KindIcon } from "@/components/app/KindIcon";
 import { videoFrames } from "@/lib/app/frames";
 import { PLACE_CATEGORIES, type NewPlace, type PlaceList } from "@/lib/app/types";
@@ -89,7 +90,11 @@ export function ListsClient({ lists }: { lists: PlaceList[] }) {
               ))}
             </ul>
           ) : (
-            <p className="text-muted">nothing here yet. add a place, or import the ones you saved on tiktok, instagram or in your notes.</p>
+            <EmptyState
+              compact
+              title="an empty list."
+              text="add a place, or bring over the ones you saved on tiktok, instagram or in your notes. juno uses them to plan."
+            />
           )}
           <DeleteList id={list.id} name={list.name} />
         </>

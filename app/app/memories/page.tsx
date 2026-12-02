@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KindIcon } from "@/components/app/KindIcon";
 import { AppHeader } from "@/components/app/AppHeader";
+import { EmptyState } from "@/components/app/EmptyState";
 import { RatingLine } from "@/components/app/Rating";
 import { StarboardIcon } from "@/components/app/TabBar";
 import { KINDS, TIME_ZONE, formatWhen, kindLabel, planLabel } from "@/lib/app/kinds";
@@ -229,11 +230,15 @@ export default async function Memories({ searchParams }: { searchParams: Promise
           })}
         </ul>
       ) : (
-        <p className="text-muted">
-          {query || placeKey || active
-            ? "nothing here yet."
-            : "nothing here yet. after your first plan it shows up here, or add a memory of something that already happened."}
-        </p>
+        query || placeKey || active ? (
+          <EmptyState compact title="nothing here yet." text="try another place or activity." actions={[{ href: "/app/memories", label: "see everything" }]} />
+        ) : (
+          <EmptyState
+            title="no memories yet."
+            text="after your first plan, the group's photos land here. or add something that already happened, and tag who was there."
+            actions={[{ href: "/app/memories/new", label: "add a memory", primary: true }, { href: "/app/orbi", label: "find a plan" }]}
+          />
+        )
       )}
     </div>
   );
