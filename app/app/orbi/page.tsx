@@ -1,207 +1,199 @@
 import Link from "next/link";
 import { OrbitDial } from "@/components/OrbitDial";
 import { AppHeader, PageTitle } from "@/components/app/AppHeader";
-import { ViewToggle } from "@/components/app/ViewToggle";
-import { KindIcon } from "@/components/app/KindIcon";
 import { JunoMascot } from "@/components/app/JunoMascot";
-import { PlanCard } from "@/components/app/PlanCard";
-import { KINDS, TIME_ZONE, formatWhen } from "@/lib/app/kinds";
+import { KindIcon } from "@/components/app/KindIcon";
+import { PlanThumb, progressLine } from "@/components/app/PlanThumb";
+import { ViewToggle } from "@/components/app/ViewToggle";
+import { KINDS, TIME_ZONE, formatWhen, kindLabel } from "@/lib/app/kinds";
+import { priceLabel } from "@/lib/app/planText";
 import { rankPlans } from "@/lib/app/rank";
 import { requireMe } from "@/lib/app/session";
-import type { PlanSignal, PlanView } from "@/lib/app/types";
+import type { PlanView } from "@/lib/app/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlansHome({ searchParams }: { searchParams: Promise<{ kind?: string; sort?: string; show?: string }> }) {
-  const { store, me } = await requireMe("/app/orbi");
-  const { kind, sort, show } = await searchParams;
-  const view = show === "open" || show === "going" ? show : "everyone";
-  const prefs = await store.prefs();
-  const soonest = sort === "soonest";
-  const plans = await store.plans();
+type When = "week" | "today" | "weekend";
+const WHEN_NEXT: Record<When, When> = { week: "today", today: "weekend", weekend: "week" };
+const WHEN_LABEL: Record<When, string> = { week: "this week", today: "today", weekend: "weekend" };
 
-  const now = plans.filter((p) => p.status === "live");
-  const mine = plans.filter((p) => (p.isHost || p.joined) && (p.status === "open" || p.status === "on"));
+/** Your orbi, as a list: what's open to you, ordered for you. Same layout as the prototype. */
+export default async function YourOrbi({ searchParams }: { searchParams: Promise<{ kind?: string; when?: string; sort?: string }> }) {
+  const { store, me } = await requireMe("/app/orbi");
+  const sp = await searchParams;
+  const [plans, prefs, memories] = await Promise.all([store.plans(), store.prefs(), store.memories()]);
+
+  const nyDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
+  const today = nyDay(new Date());
+  const dow = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: TIME_ZONE });
+  const when: When = sp.when === "today" || sp.when === "weekend" ? sp.when : "week";
+  const hourNy = (iso: string) => Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: TIME_ZONE }).format(new Date(iso)));
+  // weekend: friday from 5pm, saturday, sunday
+  const inWhen = (p: PlanView) =>
+    when === "week" ? true : when === "today" ? nyDay(new Date(p.startsAt)) === today : ["Sat", "Sun"].includes(dow(p.startsAt)) || (dow(p.startsAt) === "Fri" && hourNy(p.startsAt) >= 17);
+
+  // open to you: plans you're not in yet, still taking people
   const openAll = plans.filter((p) => !p.isHost && !p.joined && (p.status === "open" || p.status === "on") && p.taken < p.openSpots);
-  const kindsHere = KINDS.filter((k) => openAll.some((p) => p.kind === k.id));
-  const active = kind && kindsHere.some((k) => k.id === kind) ? kind : null;
-  const filtered = active ? openAll.filter((p) => p.kind === active) : openAll;
-  const past = plans.filter((p) => p.status === "past").reverse();
-  // group-level trust signal for upcoming plans (never about one person)
-  const upcoming = [...mine, ...filtered];
-  const signals = new Map(await Promise.all(upcoming.map(async (p) => [p.id, await store.signal(p.id)] as const)));
-  // open plans: ordered for you (unless you asked for soonest first); nothing is hidden
-  const ranked = soonest ? filtered.map((plan) => ({ plan, why: null as string | null })) : rankPlans(filtered, prefs, signals);
-  const open = ranked.map((r) => r.plan);
-  const whys = new Map(ranked.map((r) => [r.plan.id, r.why]));
-  const q = (o: Record<string, string | null>) => {
-    const sp = new URLSearchParams();
-    const k = "kind" in o ? o.kind : active;
-    const st = "sort" in o ? o.sort : soonest ? "soonest" : null;
-    const sh = "show" in o ? o.show : view === "everyone" ? null : view;
-    if (k) sp.set("kind", k);
-    if (st) sp.set("sort", st);
-    if (sh) sp.set("show", sh);
-    const str = sp.toString();
+  const base = openAll.filter(inWhen);
+  const kindsHere = KINDS.filter((k) => base.some((p) => p.kind === k.id));
+  const kind = sp.kind && kindsHere.some((k) => k.id === sp.kind) ? sp.kind : null;
+  const filtered = kind ? base.filter((p) => p.kind === kind) : base;
+  const signals = new Map(await Promise.all(filtered.map(async (p) => [p.id, await store.signal(p.id)] as const)));
+  const ranked = sp.sort === "soonest" ? filtered.map((plan) => ({ plan, why: null as string | null })) : rankPlans(filtered, prefs, signals);
+  // filling up fast: closest to full first
+  const trending = [...base].sort((a, b) => b.taken / Math.max(1, b.openSpots) - a.taken / Math.max(1, a.openSpots)).slice(0, 4);
+  const unrated = memories.find((m) => m.inIt && m.myRating == null);
+
+  const q = (o: { kind?: string | null; when?: When }) => {
+    const s = new URLSearchParams();
+    const k = o.kind === undefined ? kind : o.kind;
+    const w = o.when ?? when;
+    if (k) s.set("kind", k);
+    if (w !== "week") s.set("when", w);
+    if (sp.sort === "soonest") s.set("sort", "soonest");
+    const str = s.toString();
     return str ? `/app/orbi?${str}` : "/app/orbi";
   };
-
-  const todayNy = new Date().toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
-  const tonight = mine.find((p) => new Date(p.startsAt).toLocaleDateString("en-CA", { timeZone: TIME_ZONE }) === todayNy) ?? now.find((p) => p.isHost || p.joined);
-  const showOpen = view !== "going";
-  const showMine = view !== "open";
+  const chip = (active: boolean) =>
+    `flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-[7px] text-[12.5px] font-medium ${active ? "border-bone bg-bone text-ink" : "border-line bg-ink text-muted"}`;
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-5">
-        <AppHeader neighborhood={me.neighborhood} photoUrl={me.photoUrl} initial={me.firstName.slice(0, 1).toLowerCase()} />
-        <PageTitle
-          kicker={`this week · ${openAll.length} ${openAll.length === 1 ? "plan" : "plans"}`}
-          title={<>what&apos;s your<br />orbi into?</>}
-          right={<ViewToggle current="list" />}
-        />
-        <nav aria-label="show" className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-          <Chip href={q({ show: null })} active={view === "everyone"} label="everyone" />
-          <Chip href={q({ show: "open" })} active={view === "open"} label="spots open" />
-          <Chip href={q({ show: "going" })} active={view === "going"} label="you're going" />
-        </nav>
-      </header>
+    <div className="flex flex-col gap-5">
+      <AppHeader neighborhood={me.neighborhood} photoUrl={me.photoUrl} initial={me.firstName.slice(0, 1).toLowerCase()} />
+      <PageTitle kicker={`this week · ${openAll.length} ${openAll.length === 1 ? "plan" : "plans"}`} title={<>what&apos;s your<br />orbi into?</>} right={<ViewToggle current="list" />} />
 
-      {tonight ? (
-        <Link href={`/app/plan/${tonight.id}`} className="flex items-center gap-4 rounded-[20px] bg-bone px-4 py-4 text-ink transition-colors hover:bg-lavender">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wine text-bone" aria-hidden="true">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7}><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="mono text-[11px] uppercase tracking-wider text-ink/60">
-              {tonight.status === "live" ? "happening now" : `today at ${formatWhen(tonight.startsAt).split(" · ")[1]}`}
-            </span>
-            <span className="display truncate text-[1.5rem] leading-tight">ready for {(tonight.title || tonight.place).split(",")[0].toLowerCase()}?</span>
-          </span>
-          <span aria-hidden="true" className="text-[20px]">→</span>
+      {/* filters */}
+      <nav aria-label="filter plans" className="-mx-5 flex gap-[7px] overflow-x-auto px-5 [scrollbar-width:none]">
+        <Link href="/app/preferences" aria-label="what you're into" className="flex shrink-0 items-center rounded-full border border-line bg-ink px-[9px] text-muted">
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
         </Link>
-      ) : null}
-
-      <nav aria-label="shortcuts" className="grid grid-cols-3 gap-2.5">
-        <Link href="/app/juno" className="flex flex-col items-start gap-1.5 rounded-[18px] bg-ink-2 p-3 ring-1 ring-line ring-inset hover:ring-lavender/50">
-          <JunoMascot className="h-10 w-10" />
-          <span className="display text-[1.1rem] leading-tight">ask juno</span>
-          <span className="text-[11.5px] leading-snug text-muted">one plan, from your lists</span>
+        <Link href={q({ when: WHEN_NEXT[when] })} scroll={false} className={chip(true)}>
+          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          {WHEN_LABEL[when]}
         </Link>
-        <Link href="/app/new/link" className="flex flex-col items-start gap-1.5 rounded-[18px] bg-ink-2 p-3 ring-1 ring-line ring-inset hover:ring-lavender/50">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-wine text-bone" aria-hidden="true">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M9 6.5v11l9-5.5z" /></svg>
-          </span>
-          <span className="display text-[1.1rem] leading-tight">paste a link</span>
-          <span className="text-[11.5px] leading-snug text-muted">from tiktok or reels</span>
-        </Link>
-        <Link href="/app/lists" className="flex flex-col items-start gap-1.5 rounded-[18px] bg-ink-2 p-3 ring-1 ring-line ring-inset hover:ring-lavender/50">
-          <span className="display flex h-10 w-10 items-center justify-center text-[1.9rem] text-lavender" aria-hidden="true">✦</span>
-          <span className="display text-[1.1rem] leading-tight">your lists</span>
-          <span className="text-[11.5px] leading-snug text-muted">places worth a plan</span>
-        </Link>
+        {kindsHere.map((k) => (
+          <Link key={k.id} href={q({ kind: kind === k.id ? null : k.id })} scroll={false} aria-current={kind === k.id ? "true" : undefined} className={chip(kind === k.id)}>
+            <KindIcon kind={k.id} className={`h-[13px] w-[13px] ${kind === k.id ? "" : "text-lavender"}`} />
+            {k.label}
+            <span className="mono text-[10.5px] opacity-55">{base.filter((p) => p.kind === k.id).length}</span>
+          </Link>
+        ))}
       </nav>
 
-      {showMine ? <Group title="happening now" plans={now} /> : null}
-      {showMine ? <Group title="you're going" plans={mine} signals={signals} empty="nothing yet. save a spot below, or post one." /> : null}
-      {showOpen && kindsHere.length > 1 ? (
-        <nav aria-label="filter plans by type" className="-mx-5 -mb-6 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-          <Chip href={q({ kind: null })} active={!active} label="everything" />
-          {kindsHere.map((k) => (
-            <Chip key={k.id} href={q({ kind: k.id })} active={active === k.id} label={k.label} kind={k.id} />
-          ))}
-        </nav>
-      ) : null}
-      {showOpen && openAll.length > 1 ? (
-        <div className="-mb-8 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1 rounded-full border border-line p-1" role="group" aria-label="order plans">
-            <Link href={q({ sort: null })} scroll={false} aria-current={!soonest ? "true" : undefined} className={`mono rounded-full px-3 py-2 text-[12px] ${!soonest ? "bg-bone text-ink" : "text-muted-2 hover:text-bone"}`}>
-              for you
-            </Link>
-            <Link href={q({ sort: "soonest" })} scroll={false} aria-current={soonest ? "true" : undefined} className={`mono rounded-full px-3 py-2 text-[12px] ${soonest ? "bg-bone text-ink" : "text-muted-2 hover:text-bone"}`}>
-              soonest
-            </Link>
-          </div>
-          {!prefs ? (
-            <Link href="/app/preferences" className="mono link-draw text-lavender">
-              tell us what you&apos;re into
-            </Link>
-          ) : (
-            <Link href="/app/preferences" className="mono link-draw text-muted-2">
-              edit what you&apos;re into
-            </Link>
-          )}
-        </div>
-      ) : null}
-      {showOpen ? <Group
-        title="open to you"
-        plans={open}
-        signals={signals}
-        whys={whys}
-        empty={
-          <span>
-            no open plans from your mutuals right now.{" "}
-            <Link href="/app/mutuals" className="link-draw text-lavender">
-              invite more mutuals
-            </Link>{" "}
-            or{" "}
-            <Link href="/app/new" className="link-draw text-lavender">
-              post one
-            </Link>
-            .
-          </span>
-        }
-      /> : null}
-      {view === "everyone" && past.length ? <Group title="it happened" plans={past} /> : null}
-      {view === "everyone" && plans.length ? <p className="display text-center text-[1.3rem] text-muted-2">that&apos;s your week.</p> : null}
-
-      {plans.length === 0 ? (
-        <div className="flex flex-col items-center gap-6 py-6 text-center">
-          <div className="w-24">
-            <OrbitDial phase="plan" interactive={false} />
-          </div>
-          <p className="max-w-[30ch] text-muted">plans show up here when your mutuals post them. start by inviting a few people.</p>
-          <Link href="/app/mutuals" className="mono inline-flex min-h-12 items-center rounded-full bg-bordeaux px-6 text-bone hover:bg-lavender hover:text-ink">
-            invite your mutuals
+      {/* juno + a memory to rank */}
+      {!kind ? (
+        <div className="flex gap-2.5">
+          <Link href="/app/juno" className="flex flex-[1.2] items-center gap-2.5 rounded-[18px] bg-lavender p-3 text-ink">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink"><JunoMascot className="h-9 w-9" /></span>
+            <span className="flex flex-col">
+              <span className="display text-[1.15rem] leading-none">can&apos;t decide?</span>
+              <span className="mt-1 text-[11.5px] font-semibold">ask juno →</span>
+            </span>
+          </Link>
+          <Link href={unrated ? `/app/memories/${unrated.id}` : "/app/starboard"} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[18px] bg-ink p-3">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-wine"><KindIcon kind={unrated?.kind ?? "dinner"} className="h-5 w-5 text-bone/70" /></span>
+            <span className="flex min-w-0 flex-col">
+              <span className="display truncate text-[1.15rem] leading-none">{unrated ? unrated.place.split(",")[0].toLowerCase() : "starboard"}</span>
+              <span className="mt-1 truncate text-[11.5px] font-semibold text-lavender">{unrated ? "how was it? rank it" : "your best plans"}</span>
+            </span>
           </Link>
         </div>
       ) : null}
+
+      {/* filling up fast */}
+      {!kind && trending.length ? (
+        <section aria-labelledby="fast-title" className="mt-2 flex flex-col gap-2.5">
+          <div className="flex items-baseline justify-between">
+            <h2 id="fast-title" className="display text-[1.4rem]">filling up fast</h2>
+            <span className="mono text-[9.5px] uppercase tracking-wider text-muted-2">closest to full</span>
+          </div>
+          <ul className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1.5 [scrollbar-width:none]">
+            {trending.map((p) => (
+              <li key={p.id} className="shrink-0">
+                <Link href={`/app/plan/${p.id}`} className="relative block h-[220px] w-[190px] overflow-hidden rounded-[20px]">
+                  <PlanThumb plan={p} className="absolute inset-0 h-full w-full" iconClass="h-24 w-24" />
+                  <span className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-ink/85" />
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-lavender px-2 py-1 text-[10.5px] font-semibold text-ink">
+                    {p.openSpots - p.taken} {p.openSpots - p.taken === 1 ? "spot" : "spots"} left
+                  </span>
+                  <span className="absolute inset-x-3 bottom-3 text-bone">
+                    <span className="display block truncate text-[1.4rem] leading-none">{p.title || p.place.split(",")[0]}</span>
+                    <span className="mono mt-1.5 block text-[9.5px] uppercase tracking-wider opacity-80">{formatWhen(p.startsAt)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* picked for you */}
+      <section aria-labelledby="picked-title" className="mt-2 flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 id="picked-title" className="display text-[1.4rem]">{kind ? kindLabel(kind) : "picked for you"}</h2>
+          <Link href={sp.sort === "soonest" ? q({}).replace(/[?&]sort=soonest/, "") : `${q({})}${q({}).includes("?") ? "&" : "?"}sort=soonest`} scroll={false} className="mono text-[10.5px] text-muted-2">
+            {sp.sort === "soonest" ? "soonest · for you" : "for you · soonest"}
+          </Link>
+        </div>
+        {ranked.length ? (
+          <ul className="flex flex-col gap-3">
+            {ranked.map(({ plan, why }) => (
+              <li key={plan.id}>
+                <ExploreCard plan={plan} why={why} />
+              </li>
+            ))}
+          </ul>
+        ) : plans.length ? (
+          <p className="text-[14px] text-muted">
+            nothing here yet — try another day, or{" "}
+            <Link href="/app/new" className="link-draw text-lavender">post one</Link>.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-6 py-6 text-center">
+            <div className="w-24"><OrbitDial phase="plan" interactive={false} /></div>
+            <p className="max-w-[30ch] text-muted">plans show up here when your mutuals post them. start by inviting a few people.</p>
+            <Link href="/app/mutuals" className="mono inline-flex min-h-12 items-center rounded-full bg-bone px-6 text-ink hover:bg-lavender">invite your mutuals</Link>
+          </div>
+        )}
+        {!prefs && ranked.length ? (
+          <Link href="/app/preferences" className="mono link-draw self-start text-[12px] text-lavender">tell us what you&apos;re into, so these come in your order</Link>
+        ) : null}
+      </section>
     </div>
   );
 }
 
-function Group({ title, plans, empty, signals, whys }: { title: string; plans: PlanView[]; empty?: React.ReactNode; signals?: Map<string, PlanSignal | null>; whys?: Map<string, string | null> }) {
-  if (!plans.length && !empty) return null;
+/** The compact card from the prototype: picture with the kind, then name, when, place, why. */
+function ExploreCard({ plan, why }: { plan: PlanView; why: string | null }) {
+  const price = priceLabel(plan.priceLevel);
   return (
-    <section className="flex flex-col gap-4" aria-label={title}>
-      <h2 className="mono text-muted-2">{title}</h2>
-      {plans.length ? (
-        <ul className="flex flex-col gap-3">
-          {plans.map((p) => (
-            <li key={p.id}>
-              <PlanCard plan={p} signal={signals ? signals.get(p.id) ?? null : undefined} why={whys?.get(p.id) ?? null} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-[16px] text-muted">{empty}</p>
-      )}
-    </section>
-  );
-}
-
-function Chip({ href, active, label, kind }: { href: string; active: boolean; label: string; kind?: string }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "true" : undefined}
-      className={`mono flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors ${
-        active ? "border-lavender bg-lavender text-ink" : "border-line text-bone hover:border-lavender"
-      }`}
-    >
-      {kind ? <KindIcon kind={kind} className="h-4 w-4" /> : null}
-      {label}
+    <Link href={`/app/plan/${plan.id}`} className="flex gap-[13px] rounded-[20px] bg-ink p-[11px]">
+      <div className="relative h-[112px] w-[104px] shrink-0 overflow-hidden rounded-[14px]">
+        <PlanThumb plan={plan} className="absolute inset-0 h-full w-full" />
+        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-ink/55 px-[7px] py-[3px] text-[10px] font-medium text-bone backdrop-blur-sm">
+          <KindIcon kind={plan.kind} className="h-2.5 w-2.5" /> {kindLabel(plan.kind)}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col pt-0.5">
+        <span className="display text-[1.3rem] leading-[1.02] [overflow-wrap:anywhere]">{plan.title || plan.place.split(",")[0]}</span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-2">
+          <span>{formatWhen(plan.startsAt)}</span>
+          <span>· {plan.taken + 1 + plan.bringing} in</span>
+        </span>
+        <span className="mt-1.5 truncate text-[11.5px] text-muted">
+          {[plan.neighborhood, price, plan.hostMutuals ? `${plan.hostMutuals} mutuals` : null].filter(Boolean).join(" · ")}
+        </span>
+        {why ? <span className="display mt-1.5 text-[0.95rem] leading-tight text-lavender">✦ {why}</span> : null}
+        <span className="mt-auto flex items-center gap-[7px] pt-1.5">
+          {plan.occasion ? (
+            <span className="flex items-center gap-1.5 truncate rounded-full bg-bone/10 px-2 py-[3px] text-[10.5px] text-muted">
+              <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-lavender" aria-hidden="true" />{plan.occasion}
+            </span>
+          ) : null}
+          {plan.priceLevel === 0 ? <span className="rounded-full bg-bone/10 px-2 py-[3px] text-[10.5px] font-semibold text-[#9FD3B0]">free</span> : null}
+          <span className="mono ml-auto shrink-0 text-[9.5px] text-lavender">{progressLine(plan)}</span>
+        </span>
+      </div>
     </Link>
   );
 }
