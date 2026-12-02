@@ -28,7 +28,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </h2>
         <LoginForm next={next.startsWith("/app") ? next : "/app"} />
       </section>
-      <p className="text-[15px] text-muted">new here? use the same form. you&apos;ll get a link to sign up, then a friend&apos;s invite puts you in their orbit.</p>
     </div>
   );
 }

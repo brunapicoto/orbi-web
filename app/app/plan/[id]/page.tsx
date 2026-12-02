@@ -8,6 +8,7 @@ import { OrbitPicks } from "@/components/app/OrbitPicks";
 import { PeopleReveal } from "@/components/app/PeopleReveal";
 import { PhotoUpload } from "@/components/app/PhotoUpload";
 import { SpotDots, TrustDot, planLine } from "@/components/app/PlanCard";
+import { ProgressBars, progressLine } from "@/components/app/PlanThumb";
 import { ShareLink } from "@/components/app/ShareLink";
 import { MiniMap } from "@/components/app/map";
 import { hostLine } from "@/lib/app/hostLine";
@@ -96,6 +97,17 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             <span className="text-[14px] text-muted">{started ? `${total} went` : full ? "full" : planLine(plan)}</span>
           </div>
         </div>
+
+        {/* how close it is to happening: every plan needs its minimum */}
+        {!started ? (
+          <div className="flex flex-col gap-2.5 rounded-[18px] bg-ink-2 px-4 py-3.5 ring-1 ring-line ring-inset">
+            <ProgressBars p={plan} />
+            <p className="mono text-[12px] text-bone">{progressLine(plan)}</p>
+            <p className="text-[13px] leading-snug text-muted-2">
+              needs {plan.minPeople} to happen. if it doesn&apos;t reach {plan.minPeople}, it quietly doesn&apos;t happen. nobody gets a no.
+            </p>
+          </div>
+        ) : null}
 
         {/* place, price, map */}
         <div className="flex flex-col gap-3">

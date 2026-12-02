@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SetPasswordForm } from "@/components/app/Forms";
 import { LeaveButton, Toggle, UnblockButton } from "@/components/app/ProfileBits";
 import { requireMe } from "@/lib/app/session";
 
@@ -21,6 +22,13 @@ export default async function Settings() {
         <Fixed label="who hosts your plans" value="anonymous" sub="people see “someone with N mutuals is hosting”, never your name." />
         <Toggle on={me.appearInPicks} label="appear in “keep in orbit” after plans" sub="when others choose who to keep from a plan" />
       </Group>
+
+      <section className="flex flex-col gap-3" aria-labelledby="pw-title">
+        <p className="mono text-[11px] uppercase tracking-widest text-muted-2">sign in</p>
+        <h2 id="pw-title" className="display text-[1.6rem]">your password</h2>
+        <p className="text-[14px] text-muted">set one to sign in with {me.email ?? "your email"} and a password, instead of waiting for a link.</p>
+        <SetPasswordForm />
+      </section>
 
       <Group kicker="off the wall" title="people you'd rather not see">
         {blocked.length ? (

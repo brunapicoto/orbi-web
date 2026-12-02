@@ -31,6 +31,56 @@ export async function sendMagicLink(_prev: FormState, fd: FormData): Promise<For
   return { ok: true, sentTo: email };
 }
 
+/**
+ * Email + password, with the magic link kept as a fallback.
+ * mode: signin | signup | forgot | magic. Reset links land on /app/reset-password via the same callback.
+ */
+export async function authAction(prev: FormState, fd: FormData): Promise<FormState> {
+  const mode = String(fd.get("mode") ?? "signin");
+  if (mode === "magic") return sendMagicLink(prev, fd);
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  const next = String(fd.get("next") ?? "/app");
+  const safeNext = next.startsWith("/app") ? next : "/app";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { fieldErrors: { email: "that email doesn't look right." } };
+  if (!supabaseConfigured()) redirect("/app");
+  const sb = await supabaseServer();
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  if (mode === "forgot") {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${site}/auth/callback?next=${encodeURIComponent("/app/reset-password")}` });
+    if (error) return { error: "we couldn't send the link. wait a minute and try again." };
+    return { ok: true, sentTo: email };
+  }
+  if (mode === "signup") {
+    if (password.length < 8) return { fieldErrors: { password: "use at least 8 characters." } };
+    if (password !== String(fd.get("confirm") ?? "")) return { fieldErrors: { confirm: "passwords don't match." } };
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${site}/auth/callback?next=${encodeURIComponent(safeNext)}` } });
+    if (error) return { error: error.message.toLowerCase().includes("registered") ? "you already have an account. sign in, or reset your password." : "we couldn't create the account. try again in a minute." };
+    if (data.session) redirect(safeNext);
+    return { ok: true, sentTo: email };
+  }
+  // signin
+  if (!password) return { fieldErrors: { password: "add your password." } };
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return { error: "wrong email or password. no password yet? tap “forgot password?” to create one." };
+  redirect(safeNext);
+}
+
+/** Set or change your password while signed in (also the end of "forgot password?"). */
+export async function setPassword(_prev: FormState, fd: FormData): Promise<FormState> {
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 8) return { fieldErrors: { password: "use at least 8 characters." } };
+  if (password !== String(fd.get("confirm") ?? "")) return { fieldErrors: { confirm: "passwords don't match." } };
+  if (!supabaseConfigured()) return { ok: true };
+  const sb = await supabaseServer();
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) return { error: "we couldn't save it. open the link again and retry." };
+  const next = String(fd.get("next") ?? "");
+  if (next.startsWith("/app")) redirect(next);
+  return { ok: true };
+}
+
 export async function signOut() {
   const store = await getStore();
   await store.signOut();
