@@ -19,16 +19,17 @@ export default async function NewPlan({ searchParams }: { searchParams: Promise<
         <h1 className="display text-[2.6rem] leading-none">what&apos;s the plan?</h1>
         <p className="text-[14px] text-muted">any plan, three or more people.</p>
       </header>
-      <Link href="/app/new/link" className="flex items-center gap-3 rounded-2xl bg-ink p-4 hover:ring-1 hover:ring-lavender/50">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wine text-bone" aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="mono text-[11px] text-lavender-soft">saw it on tiktok? make it a plan.</span>
-          <span className="text-[14px] text-bone">paste a tiktok or reel link · orbi fills in the place, price and a day</span>
-        </span>
-        <span aria-hidden="true" className="text-lavender">›</span>
-      </Link>
+      {/* from a link: paste it here, the link page reads it and fills the plan in */}
+      <form action="/app/new/link" className="-mt-3 flex flex-col gap-2.5 rounded-2xl bg-ink p-3.5">
+        <label htmlFor="np-link" className="mono flex items-center gap-2 text-[11px] text-lavender-soft">
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          saw it on tiktok? make it a plan.
+        </label>
+        <div className="flex gap-2">
+          <input id="np-link" name="url" type="url" inputMode="url" placeholder="paste a tiktok or reel link" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-wine/40 px-3 text-[13px] text-bone outline-none placeholder:text-muted-2 focus-visible:border-lavender" />
+          <button type="submit" className="shrink-0 rounded-xl bg-lavender px-3.5 text-[13px] font-semibold text-ink">fill in</button>
+        </div>
+      </form>
       <NewPlanScreen initialKind={kind && KIND_IDS.includes(kind) ? kind : ""} initialPlace={(place ?? "").slice(0, 80)} initialNeighborhood={(hood ?? "").slice(0, 40)} />
     </div>
   );

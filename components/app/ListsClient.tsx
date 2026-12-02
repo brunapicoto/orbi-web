@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { addPlace, createList, deleteList, deletePlace, importPlaces, savePlaces, type FormState, type ImportState } from "@/app/app/actions";
+import { KindIcon } from "@/components/app/KindIcon";
 import { videoFrames } from "@/lib/app/frames";
 import { PLACE_CATEGORIES, type NewPlace, type PlaceList } from "@/lib/app/types";
 
 const field =
-  "w-full rounded-2xl border border-line bg-ink-2 px-4 py-3.5 text-[16px] text-bone placeholder:text-muted-2 outline-none focus-visible:border-lavender focus-visible:ring-2 focus-visible:ring-lavender";
-const chip = (on: boolean) => `mono flex min-h-10 shrink-0 items-center rounded-full border px-4 text-[12px] ${on ? "border-lavender bg-lavender text-ink" : "border-line text-bone hover:border-lavender"}`;
+  "w-full rounded-xl border border-line bg-ink px-4 py-3 text-[15px] text-bone placeholder:text-muted-2 outline-none focus-visible:border-lavender focus-visible:ring-2 focus-visible:ring-lavender";
+const chip = (on: boolean) => `flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-[12.5px] font-medium ${on ? "border-lavender bg-lavender text-ink" : "border-line bg-ink text-muted hover:border-lavender"}`;
 const CAT_TO_KIND: Record<string, string> = { coffee: "brunch", bar: "drinks", restaurant: "dinner", park: "run", gem: "other", activity: "class", other: "other" };
 
 export function ListsClient({ lists }: { lists: PlaceList[] }) {
@@ -39,10 +40,10 @@ export function ListsClient({ lists }: { lists: PlaceList[] }) {
 
       {list ? (
         <>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setMode(mode === "add" ? "none" : "add")} className="mono min-h-11 rounded-full bg-bone px-5 text-[13px] text-ink hover:bg-lavender">+ add a place</button>
-            <button type="button" onClick={() => setMode(mode === "import" ? "none" : "import")} className="mono min-h-11 rounded-full border border-lavender/60 px-5 text-[13px] text-lavender hover:bg-lavender hover:text-ink">
-              import from tiktok, instagram or notes
+          <div className="flex flex-wrap gap-[7px]">
+            <button type="button" onClick={() => setMode(mode === "add" ? "none" : "add")} className="min-h-9 rounded-full bg-bone px-4 text-[12.5px] font-semibold text-ink hover:bg-lavender">+ add a place</button>
+            <button type="button" onClick={() => setMode(mode === "import" ? "none" : "import")} className="min-h-9 rounded-full border border-dashed border-lavender px-4 text-[12.5px] text-lavender hover:bg-lavender hover:text-ink">
+              + import from tiktok, instagram or notes
             </button>
           </div>
           {mode === "add" ? <AddPlace listId={list.id} onDone={() => setMode("none")} /> : null}
@@ -58,31 +59,32 @@ export function ListsClient({ lists }: { lists: PlaceList[] }) {
           ) : null}
 
           {places.length ? (
-            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-ink-2 ring-1 ring-line ring-inset">
+            <ul className="flex flex-col">
               {places.map((p) => (
-                <li key={p.id} className="flex flex-col gap-2 px-5 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="display text-[1.45rem] leading-tight [overflow-wrap:anywhere]">{p.name}</span>
-                      <span className="mono text-[12px] text-muted-2">
-                        {PLACE_CATEGORIES.find((c) => c.id === p.category)?.label}
-                        {p.neighborhood ? ` · ${p.neighborhood}` : ""}
-                      </span>
+                <li key={p.id} className="flex items-center gap-3 border-b border-line py-2.5">
+                  <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] bg-wine" aria-hidden="true">
+                    <KindIcon kind={CAT_TO_KIND[p.category]} className="h-5 w-5 text-bone/70" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[14px] font-semibold">{p.name}</span>
+                    <span className="truncate text-[12px] text-muted-2">
+                      {p.neighborhood ? `${p.neighborhood} · ` : ""}
+                      {PLACE_CATEGORIES.find((c) => c.id === p.category)?.label}
+                      {p.note ? ` · ${p.note}` : ""}
                     </span>
-                    <DeletePlace id={p.id} />
-                  </div>
-                  {p.note ? <p className="text-[14px] text-muted">{p.note}</p> : null}
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                      href={`/app/new?kind=${CAT_TO_KIND[p.category]}&place=${encodeURIComponent(p.name)}${p.neighborhood ? `&hood=${encodeURIComponent(p.neighborhood)}` : ""}`}
-                      className="mono link-draw text-[12px] text-lavender"
-                    >
-                      make it a plan →
-                    </Link>
-                    {p.sourceUrl ? (
-                      <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="mono link-draw text-[12px] text-muted-2">the video ↗</a>
-                    ) : null}
-                  </div>
+                    <span className="mt-1 flex items-center gap-3">
+                      <Link
+                        href={`/app/new?kind=${CAT_TO_KIND[p.category]}&place=${encodeURIComponent(p.name)}${p.neighborhood ? `&hood=${encodeURIComponent(p.neighborhood)}` : ""}`}
+                        className="text-[12px] font-semibold text-lavender"
+                      >
+                        make it a plan →
+                      </Link>
+                      {p.sourceUrl ? (
+                        <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] text-muted-2">the video ↗</a>
+                      ) : null}
+                    </span>
+                  </span>
+                  <DeletePlace id={p.id} />
                 </li>
               ))}
             </ul>
