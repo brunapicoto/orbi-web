@@ -296,7 +296,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               the people you actually met.
             </h2>
             <p className="text-[15px] text-muted">
-              choose who you want to keep in your orbit. if they pick you back, you&apos;re connected. if they don&apos;t, nothing happens: not a notification, not a trace.
+              tell us how you&apos;d feel about seeing each one again. then add the ones you would to your orbit. if they pick you back, you&apos;re connected.
             </p>
             <OrbitPicks planId={plan.id} people={people.filter((p) => !p.isMe && p.arrived)} picked={orbit.picked} connected={orbit.connected} />
           </section>

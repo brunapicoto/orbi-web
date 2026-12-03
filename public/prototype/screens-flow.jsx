@@ -262,31 +262,94 @@ function RevealScreen({ t, dark, nav, state, setState }) {
 }
 
 // ─── Connect — suggestions ───────────────────────────────────────────────
-function ConnectScreen({ t, dark, nav, state, setState }) {
+const SEE_AGAIN = [
+  "absolutely! i'd love to",
+  "yes, i'd be interested",
+  "i wouldn't be opposed",
+  "i'd rather not see them again",
+  "not sure, i don't remember them",
+  "not sure, i didn't talk to them much",
+];
+
+function ConnectScreen(props) {
+  const { t, nav, state, setState } = props;
+  const feel = state.seeAgain || {};
+  const people = state.connections;
+  const toAsk = people.filter(c => feel[c.id] === undefined);
+  const setFeel = (id, i) => setState(x => {
+    const next = { ...(x.seeAgain || {}) };
+    if (i === null) delete next[id]; else next[id] = i;
+    return { ...x, seeAgain: next };
+  });
+  if (!toAsk.length) return <ConnectPick {...props} />;
+  const c = toAsk[0];
+  const step = people.length - toAsk.length + 1;
+  return (
+    <div style={{ height: '100%', background: t.bg, color: t.ink, fontFamily: ORBI_TYPE.sans, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '60px 24px 0' }}>
+        <button onClick={() => step > 1 ? setFeel(people[step - 2].id, null) : nav('reveal')} style={{ background: 'none', border: 'none', color: t.inkSoft, fontFamily: ORBI_TYPE.sans, fontSize: 14, cursor: 'pointer', marginBottom: 18, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <IcChevL size={14} /> back
+        </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: ORBI_TYPE.mono, fontSize: 10.5, color: t.inkMuted }}>
+          <span>we learn who you want to see again</span><span>{step} of {people.length}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 4, marginTop: 10 }}>
+          {people.map((p, i) => <div key={p.id} style={{ flex: 1, height: 3, borderRadius: 3, background: i < step ? t.terracotta : t.divider }} />)}
+        </div>
+        <div style={{ fontFamily: ORBI_TYPE.display, fontStyle: 'italic', fontSize: 34, lineHeight: 1.05, marginTop: 26, letterSpacing: -0.5 }}>
+          how would you feel about hanging with {c.name.split(' ')[0]} again?
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18 }}>
+          <Avatar src={c.img} size={44} />
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{c.name}</div>
+            <div style={{ fontSize: 12, color: t.inkMuted }}>{c.context}</div>
+          </div>
+        </div>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '22px 24px 36px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {SEE_AGAIN.map((f, i) => (
+          <button key={f} onClick={() => setFeel(c.id, i)} style={{
+            padding: '15px 16px', borderRadius: 16, textAlign: 'left', cursor: 'pointer',
+            fontFamily: ORBI_TYPE.sans, fontSize: 14, fontWeight: i === 0 ? 600 : 400,
+            border: i === 0 ? 'none' : `1px solid ${t.divider}`,
+            background: i === 0 ? t.terracotta : 'transparent', color: i === 0 ? ORBI_ON : t.ink,
+          }}>{f}</button>
+        ))}
+        <div style={{ fontFamily: ORBI_TYPE.mono, fontSize: 10.5, color: t.inkMuted, textAlign: 'center', marginTop: 8 }}>only you see this. never them.</div>
+      </div>
+    </div>
+  );
+}
+
+function ConnectPick({ t, dark, nav, state, setState }) {
   const [picked, setPicked] = uS({});
   const toggle = (id) => setPicked(p => ({ ...p, [id]: !p[id] }));
+  const feel = state.seeAgain || {};
+  const again = state.connections.filter(c => (feel[c.id] ?? 99) < 3);
+  const skipped = state.connections.length - again.length;
 
   return (
     <div style={{ height: '100%', background: t.bg, color: t.ink, fontFamily: ORBI_TYPE.sans, position: 'relative' }}>
       {/* Header */}
       <div style={{ padding: '60px 24px 24px' }}>
-        <button onClick={() => nav('reveal')} style={{ background: 'none', border: 'none', color: t.inkSoft, fontFamily: ORBI_TYPE.sans, fontSize: 14, cursor: 'pointer', marginBottom: 18, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <IcChevL size={14} /> back
+        <button onClick={() => setState(x => ({ ...x, seeAgain: {} }))} style={{ background: 'none', border: 'none', color: t.inkSoft, fontFamily: ORBI_TYPE.sans, fontSize: 14, cursor: 'pointer', marginBottom: 18, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <IcChevL size={14} /> change my answers
         </button>
         <div style={{ fontFamily: ORBI_TYPE.mono, fontSize: 10, letterSpacing: 1.4, textTransform: 'uppercase', color: t.inkMuted }}>
           the morning after
         </div>
         <div style={{ fontFamily: ORBI_TYPE.display, fontStyle: 'italic', fontSize: 38, lineHeight: 1.0, color: t.ink, marginTop: 8, letterSpacing: -0.6 }}>
-          The people<br/>you actually met.
+          {again.length ? <>would you like to add<br/>them to your orbit?</> : <>nobody to keep<br/>this time.</>}
         </div>
         <div style={{ marginTop: 14, fontSize: 14, color: t.inkSoft, lineHeight: 1.5 }}>
-          Choose who you want to keep in your orbit. Pulled in are mutuals only — if you don’t pick anyone, the table forgets you ever met.
+          The ones you said you’d see again. If they pick you back, you’re connected.{skipped ? ` ${skipped} you’d rather skip — they won’t see a thing.` : ''}
         </div>
       </div>
 
       {/* Connections list */}
       <div style={{ padding: '0 24px 200px', flex: 1, overflowY: 'auto' }}>
-        {state.connections.map(c => (
+        {again.map(c => (
           <div key={c.id} style={{
             display: 'flex', alignItems: 'center', gap: 14,
             padding: '16px 0', borderBottom: `1px solid ${t.hairline}`,
@@ -297,7 +360,7 @@ function ConnectScreen({ t, dark, nav, state, setState }) {
                 {c.name}
               </div>
               <div style={{ fontSize: 12.5, color: t.inkSoft, marginTop: 3, lineHeight: 1.4 }}>
-                {c.context} · <span style={{ color: t.inkMuted }}>{c.met}</span>
+                <span style={{ color: t.inkMuted }}>you said: {SEE_AGAIN[feel[c.id]]}</span>
               </div>
             </div>
             <button onClick={() => toggle(c.id)}
