@@ -673,6 +673,26 @@ function RateScreen({ t, nav, state, setState }) {
             <button onClick={() => { setState(x => ({ ...x, from: 'home', rankKind: 'dinner' })); nav('rankings'); }} style={{ background: 'none', border: 'none', color: t.terracotta, fontFamily: ORBI_TYPE.sans, fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>starboard →</button>
           </div>
         </div>
+
+        {/* People you just met → keep them in your orbit */}
+        {(() => {
+          const met = ev.attendees.filter(a => a.id !== 'me');
+          const answered = Object.keys(state.seeAgain || {}).length > 0;
+          return (
+            <button onClick={() => nav('connect')} style={{ marginTop: 12, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, border: 'none', background: t.terracotta, color: ORBI_ON, cursor: 'pointer', textAlign: 'left', fontFamily: ORBI_TYPE.sans }}>
+              <div style={{ display: 'flex', flexShrink: 0 }}>
+                {met.slice(0, 3).map((a, i) => (
+                  <div key={a.id} style={{ marginLeft: i ? -10 : 0, borderRadius: '50%', boxShadow: `0 0 0 2px ${t.terracotta}` }}><Avatar src={a.img} size={34} /></div>
+                ))}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600 }}>people you just met</div>
+                <div style={{ fontSize: 12, marginTop: 2 }}>{answered ? 'see who you’d keep in your orbit' : 'wanna add someone new to your orbit?'}</div>
+              </div>
+              <IcChevR size={16} />
+            </button>
+          );
+        })()}
       </div>
     </div>
   );

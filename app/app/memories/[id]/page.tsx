@@ -6,7 +6,7 @@ import { KindIcon } from "@/components/app/KindIcon";
 import { PhotoUpload } from "@/components/app/PhotoUpload";
 import { RankExperience } from "@/components/app/RankExperience";
 import { RatingLine } from "@/components/app/Rating";
-import { kindLabel } from "@/lib/app/kinds";
+import { TIME_ZONE, kindLabel } from "@/lib/app/kinds";
 import { requireMe } from "@/lib/app/session";
 
 export const dynamic = "force-dynamic";
@@ -136,6 +136,29 @@ export default async function MemoryPage({ params, searchParams }: { params: Pro
           })()}
         />
       ) : null}
+
+      {!invite && m.inIt
+        ? await (async () => {
+            // people you just met: a plan you checked in at (same day first, else the last 2 weeks)
+            const plans = await store.plans();
+            const recent = plans.filter(
+              (p) => p.status === "past" && (p.isHost || p.joined) && p.meCheckedIn && p.arrived > 1 && Date.now() - new Date(p.startsAt).getTime() < 14 * 86400_000,
+            );
+            const nyDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
+            const plan = recent.find((p) => nyDay(p.startsAt) === m.happenedOn) ?? recent[recent.length - 1];
+            if (!plan) return null;
+            return (
+              <Link href={`/app/plan/${plan.id}#orbit-title`} className="flex items-center gap-3 rounded-3xl bg-lavender p-4 text-ink">
+                <span className="display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-[1.3rem] text-lavender">{plan.arrived - 1}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[14.5px] font-semibold">people you just met</span>
+                  <span className="truncate text-[12.5px]">wanna add someone new to your orbit? from {(plan.title || plan.place).split(",")[0].toLowerCase()}</span>
+                </span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            );
+          })()
+        : null}
 
       {!invite ? (
         <section className="flex flex-col gap-3" aria-label={m.inIt ? "add a photo" : "who can see this"}>
